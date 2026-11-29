@@ -1,0 +1,118 @@
+# ======================================
+# APPLICATION CONFIGURATION
+# Badminton Court Management System
+# ======================================
+
+
+booking:
+  auto-checkout:
+    enabled: ${BOOKING_AUTO_CHECKOUT_ENABLED:true}
+    grace: ${BOOKING_AUTO_CHECKOUT_GRACE:PT3H}
+    interval: ${BOOKING_AUTO_CHECKOUT_INTERVAL:PT5M}
+  # ISO-8601 duration; must be positive.
+  hold-duration: ${BOOKING_HOLD_DURATION:PT10M}
+  expiration-enabled: ${BOOKING_EXPIRATION_ENABLED:true}
+  # ISO-8601 polling delay, also used before the first poll.
+  expiration-check-interval: ${BOOKING_EXPIRATION_CHECK_INTERVAL:PT1S}
+  payment:
+    # Provider availability also requires valid sandbox configuration.
+    enabled-methods: ${BOOKING_PAYMENT_ENABLED_METHODS:VNPAY}
+    frontend-result-url: ${BOOKING_PAYMENT_FRONTEND_RESULT_URL:}
+    vnpay:
+      payment-url: ${BOOKING_VNPAY_PAYMENT_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+      tmn-code: ${BOOKING_VNPAY_TMN_CODE:}
+      hash-secret: ${BOOKING_VNPAY_HASH_SECRET:}
+      return-url: ${BOOKING_VNPAY_RETURN_URL:}
+
+spring:
+  application:
+    name: badminton-court-management
+
+  # ====================
+  # Database Configuration
+  # ====================
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/badminton_court_db}
+    username: ${DB_USER:bcm_admin}
+    password: ${DB_PASSWORD:12345}
+    driver-class-name: org.postgresql.Driver
+
+    # HikariCP (Connection Pool)
+    hikari:
+      pool-name: BCM-HikariPool
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  # ====================
+  # JPA / Hibernate Configuration
+  # ====================
+  jpa:
+    hibernate:
+      ddl-auto: validate  # validate: Chỉ kiểm tra, KHÔNG tự động tạo/sửa table
+    show-sql: true        # In SQL ra console (dev only)
+    properties:
+      hibernate:
+        format_sql: true  # Format SQL cho dễ đọc
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc:
+          batch_size: 20  # Batch insert/update
+        order_inserts: true
+        order_updates: true
+    open-in-view: false   # Tránh lazy loading issue
+
+  # ====================
+  # SQL Init (Không dùng vì đã có migration.sql)
+  # ====================
+  sql:
+    init:
+      mode: never
+
+# ====================
+# Server Configuration
+# ====================
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+
+# ====================
+# JWT Configuration
+# ====================
+jwt:
+  secret: ${JWT_SECRET:dGhpc2lzYXZlcnlzZWN1cmVzZWNyZXRrZXlmb3JiYWRtaW50b25jb3VydG1hbmFnZW1lbnRzeXN0ZW0xMjM0NTY3ODkw}
+  access-token-expiration: 3600000    # 1 hour (in milliseconds)
+  refresh-token-expiration: 604800000 # 7 days (in milliseconds)
+
+# ====================
+# Logging Configuration
+# ====================
+logging:
+  level:
+    root: INFO
+    com.bcm: DEBUG
+    org.springframework.web: DEBUG
+    org.springframework.security: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+
+# ====================
+# Springdoc OpenAPI (Swagger)
+# ====================
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    operations-sorter: method
+    tags-sorter: alpha
