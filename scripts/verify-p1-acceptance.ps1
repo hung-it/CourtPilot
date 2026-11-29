@@ -9,7 +9,7 @@ function DockerChecked {
 # never the project database or its volume. A conflicting host port fails startup.
 $container='bcm-browser-acceptance'
 if (-not (& docker ps -a --filter "name=^/$container$" --format '{{.Names}}')) {
-    DockerChecked run -d --name $container -p 55438:5432 -e POSTGRES_USER=bcm_root -e POSTGRES_PASSWORD=p1-test-only -e POSTGRES_DB=postgres postgres:15-alpine
+    DockerChecked run -d --name $container -p 127.0.0.1:55438:5432 -e POSTGRES_USER=bcm_root -e POSTGRES_PASSWORD=p1-test-only -e POSTGRES_DB=postgres postgres:15-alpine
 } else { DockerChecked start $container | Out-Null }
 $ready=$false
 for ($i=0; $i -lt 30; $i++) {

@@ -10,7 +10,7 @@ function DockerChecked {
 }
 $container = 'bcm-p1-tests'
 if (-not (& docker ps -a --filter "name=^/$container$" --format '{{.Names}}')) {
-    DockerChecked run -d --name $container -p 55437:5432 -e POSTGRES_USER=bcm_test -e POSTGRES_PASSWORD=p1-test-only -e POSTGRES_DB=bcm_p1_work postgres:15-alpine
+    DockerChecked run -d --name $container -p 127.0.0.1:55437:5432 -e POSTGRES_USER=bcm_test -e POSTGRES_PASSWORD=p1-test-only -e POSTGRES_DB=bcm_p1_work postgres:15-alpine
 } else { DockerChecked start $container | Out-Null }
 $ready = $false
 for ($i=0; $i -lt 30; $i++) {
@@ -42,6 +42,9 @@ foreach ($prefix in @('BCM_TEST_DB','BCM_INVOICE_DEV_DB','BCM_PROMOTION_TEST_DB'
     [Environment]::SetEnvironmentVariable("${prefix}_PASSWORD",'p1-test-only','Process')
 }
 $env:DB_URL=$url; $env:DB_USER='bcm_test'; $env:DB_PASSWORD='p1-test-only'
+$env:BCM_PROMOTION_READONLY_DB_URL=$url
+$env:BCM_PROMOTION_READONLY_DB_USER=$env:DB_USER
+$env:BCM_PROMOTION_READONLY_DB_PASSWORD=$env:DB_PASSWORD
 $env:BCM_POS_GUEST_USER_ID='00000000-0000-4000-8000-00000000b001'
 $env:MAVEN_OPTS='-Xms32m -Xmx512m -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=48m -Djdk.attach.allowAttachSelf=true'
 if (-not $Tests) {
@@ -69,7 +72,7 @@ if ($mavenExit -ne 0) { Get-Content backend/target/p1-verify.log -Tail 35; throw
 for ($run=1; $run -le $ConcurrencyRuns; $run++) {
     $ErrorActionPreference='Continue'
     Push-Location backend
-    & mvn -q -f pom.xml '-DforkCount=0' '-Dtest=P1MasterDataConcurrencyPostgresTest,BookingConcurrencyPostgresTest,BookingPromotionPostgresTest' test *> "target/p1-concurrency-$run.log"
+    & mvn -q -f pom.xml '-DforkCount=0' '-Dtest=P1MasterDataConcurrencyPostgresTest,BookingConcurrencyPostgresTest,BookingPromotionPostgresTest,PaymentCallbackConcurrencyPostgresTest' test *> "target/p1-concurrency-$run.log"
     $mavenExit=$LASTEXITCODE
     Pop-Location
     $ErrorActionPreference='Stop'

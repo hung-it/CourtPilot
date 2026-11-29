@@ -30,6 +30,28 @@ class AccountSecurityAcceptanceTest {
  @Test void updateSynchronizesProfilesButNeverPasswordOrRoles()throws Exception{String token=login(admin),before=db.queryForObject("select password_hash from users where id=?",String.class,customer);var update=Map.of("fullName","Updated","email",customer+"@accounts-acceptance.invalid","phone","0987654321","address","New address","password","AttackerPassword!","roles",List.of("ADMIN"));request(body(put("/admin/accounts/"+customer),update),token,200);assertThat(db.queryForObject("select full_name from customers where id=?",String.class,customerProfile)).isEqualTo("Updated");assertThat(db.queryForObject("select password_hash from users where id=?",String.class,customer)).isEqualTo(before);assertThat(request(get("/admin/accounts/"+customer),token,200).path("roles").toString()).isEqualTo("[\"CUSTOMER\"]");var duplicate=new HashMap<String,Object>(update);duplicate.put("email",admin+"@accounts-acceptance.invalid");request(body(put("/admin/accounts/"+customer),duplicate),token,409);request(body(put("/admin/accounts/"+staff),update),token,409);var staffUpdate=new HashMap<String,Object>(update);staffUpdate.put("email",staff+"@accounts-acceptance.invalid");request(body(put("/admin/accounts/"+staff),staffUpdate),token,200);assertThat(db.queryForObject("select full_name from staffs where id=?",String.class,staffProfile)).isEqualTo("Updated");}
  @Test void locksRejectLoginAndPreviouslyIssuedAccessAndRefreshTokens()throws Exception{String actor=login(admin);var session=request(body(post("/auth/login"),Map.of("email",customer+"@accounts-acceptance.invalid","password","Acceptance123!")),null,200);String old=session.path("accessToken").asText();request(delete("/admin/accounts/"+admin),actor,400);request(delete("/admin/accounts/"+staff),actor,400);request(delete("/admin/accounts/"+customer),actor,200);request(get("/users/me"),old,401);request(body(post("/auth/refresh"),Map.of("refreshToken",session.path("refreshToken").asText())),null,401);request(body(post("/auth/login"),Map.of("email",customer+"@accounts-acceptance.invalid","password","Acceptance123!")),null,401);assertThat(db.queryForObject("select deleted_at is not null from staffs where id=?",Boolean.class,staffProfile)).isFalse();request(delete("/admin/accounts/"+customer),actor,200);assertThat(db.queryForObject("select deleted_at is not null from customers where id=?",Boolean.class,customerProfile)).isTrue();}
  @Test void staleElevatedClaimsDoNotBypassCurrentDatabaseRoles()throws Exception{String token=login(multi);db.update("delete from user_roles where user_id=? and role_id=(select id from roles where role_name='ADMIN')",multi);request(get("/admin/accounts"),token,403);request(get("/analytics/statistics"),token,403);request(get("/pos/products"),token,200);}
+ @Test void invoiceAnalyticsAllowsAdminAndStaffButRejectsCustomerAndAnonymous()throws Exception{
+  UUID invoice=UUID.randomUUID();
+  db.update("INSERT INTO invoices(id, customer_id, payment_method, status, total_amount) VALUES (?, ?, 'CASH', 'PAID', 10000)",invoice,customerProfile);
+  try {
+   String path="/analytics/invoices";
+   String detail=path+"/"+invoice;
+   String customerToken=login(customer);
+   request(get(path),null,401);
+   request(get(detail),null,401);
+   request(get(path),customerToken,403);
+   request(get(detail),customerToken,403);
+
+   for(UUID actor:List.of(admin,staff)){
+    String token=login(actor);
+    assertThat(request(get(path).param("search",invoice.toString()),token,200).path("totalElements").asInt()).isEqualTo(1);
+    var result=request(get(detail),token,200).path("invoice");
+    assertThat(result.path("totalAmount").decimalValue()).isEqualByComparingTo("10000");
+   }
+  } finally {
+   db.update("DELETE FROM invoices WHERE id=?",invoice);
+  }
+ }
  @Test void concurrentCustomerLocksAreIdempotent()throws Exception{
   String a=login(admin),b=login(multi);
   var pool=java.util.concurrent.Executors.newFixedThreadPool(2);
