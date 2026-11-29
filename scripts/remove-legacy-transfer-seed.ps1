@@ -1,6 +1,6 @@
 param(
  [Parameter(Mandatory=$true)][string]$Database,
- [string]$Container='bcm-postgres',
+ [Parameter(Mandatory=$true)][string]$Container,
  [string]$User='bcm_admin'
 )
 $ErrorActionPreference='Stop'

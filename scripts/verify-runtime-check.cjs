@@ -27,7 +27,7 @@ const cases=[
  ['merged child header total mismatch',`UPDATE pg_temp.invoices SET total_amount=21 WHERE status='CANCELLED';`,'Invoice snapshots']
 ];
 for(const [name,change,error] of cases){
- const result=spawnSync('docker',['exec','-i','bcm-postgres','psql','-X','-U','bcm_admin','-d','badminton_court_db','-v','ON_ERROR_STOP=1','-q'],{input:fixture+change+'\n'+check,encoding:'utf8'});
+ const result=spawnSync('docker',['compose','-p','courtpilot','exec','-T','postgres','psql','-X','-U','bcm_admin','-d','badminton_court_db','-v','ON_ERROR_STOP=1','-q'],{cwd:path.join(__dirname,'..'),input:fixture+change+'\n'+check,encoding:'utf8'});
  if(result.error)throw result.error;
  if(error){assert.notEqual(result.status,0,name);assert.match(result.stderr,new RegExp(error),name);}
  else assert.equal(result.status,0,name+': '+result.stderr);

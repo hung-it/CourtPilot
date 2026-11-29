@@ -23,7 +23,7 @@ db/
 
 ## DB mới trên máy khác
 
-Tại thư mục gốc repository, chạy:
+Tạo `.env` theo [README](../README.md), rồi tại thư mục gốc repository chạy:
 
 ```sh
 docker compose up -d --build
@@ -48,9 +48,8 @@ Tài khoản, số lượng demo, expiry và cách chạy seed trên DB cũ:
 
 ## DB đang có dữ liệu
 
-Việc sắp xếp file không chạy SQL, không đổi schema và không tác động Docker volume
-`badminton_court_management_postgres_data`. Không xóa volume hoặc chạy lại
-`migration.sql` trên DB đã có bảng.
+CourtPilot dùng volume `courtpilot_postgres_data`. Với database đã có bảng,
+áp dụng các upgrade phù hợp sau khi có bản sao lưu kiểm chứng.
 
 Khi thực sự cần nâng cấp: sao lưu và kiểm tra bản sao lưu, rồi chạy các upgrade
 cần thiết sau khi đối chiếu trạng thái schema. `scripts/start-shared-docker.ps1`
@@ -58,7 +57,7 @@ giữ quy trình backup trước upgrade và đã dùng đường dẫn thư m�
 
 - `upgrades/legacy-bank-transfer-upgrade.sql`: chỉ kiểm tra và chặn dữ liệu phương
   thức không hỗ trợ; không chuyển đổi hoặc cung cấp chế độ đọc BANK_TRANSFER.
-- `scripts/remove-legacy-transfer-seed.ps1 -Database <tên_DB>`: sao lưu đầy đủ rồi
+- `scripts/remove-legacy-transfer-seed.ps1 -Database <tên_DB> -Container <container>`: sao lưu đầy đủ rồi
   dọn đúng hóa đơn seed `b2000000-0000-4000-8000-000000000103` và dòng hàng gốc.
   SQL đối chiếu toàn bộ bản ghi và từ chối nếu đã sửa hoặc có liên kết phát sinh.
   Không chạy tự động khi start project; không dùng để xóa giao dịch thật.
@@ -91,4 +90,6 @@ BCM_POS_GUEST_USER_ID must reference an active CUSTOMER-only user with an active
 
 Local manual testing uses bcm_manual_p2_20261111 with .tools/shared-docker/start-manual-p2.ps1. Keep the original badminton_court_db separate. The latter has legacy transfer history requiring review before a full upgrade.
 
-Before upgrading, verify pg_dump -Fc by listing and restoring into a separate database; compare data and constraints. Keep backups outside backend/target. Historical audit backup backups/bcm-remove-transfer-2026-11-05T09-39-40-425Z.dump is retained; do not delete it as part of source cleanup. The latest manual backup is .tools/develop-sync-20261112/manual-before-develop.dump. No database/volume is changed by documentation cleanup.
+Before upgrading, verify the `pg_dump -Fc` archive by listing and restoring it
+into a separate database. Compare data and constraints. Keep backups in the
+ignored `backups/` directory or another private location.

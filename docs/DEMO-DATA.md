@@ -5,11 +5,10 @@
 
 ## Chạy trên máy mới
 
-Cài Docker Desktop với Linux containers, mở Docker Engine, clone code và tại thư mục gốc chạy:
+Cài Docker Desktop với Linux containers, clone CourtPilot và tạo `.env` theo
+[README](../README.md). Tại thư mục gốc chạy:
 
 ```sh
-git clone --branch dataseed --single-branch https://github.com/hung-it/Badminton_Court_Management.git
-cd Badminton_Court_Management
 docker compose up -d --build
 ```
 
@@ -20,10 +19,10 @@ docker compose up -d --build
 
 Không cần cài Java, Node, Maven hoặc PostgreSQL trên máy host. Các cổng trên phải
 đang trống. Thứ tự init DB: migration → booking-ux upgrade → branches seed →
-product-promotions upgrade → court-promotions upgrade → demo seed. Backend chờ
+product-promotions upgrade → court-promotions upgrade → demo seed → email-identity upgrade. Backend chờ
 PostgreSQL hoàn tất init; hai web được build tĩnh và phục vụ bằng Nginx, proxy `/api`
 đến backend trong mạng Docker. Các biến VNPay trong `.env.example` là tùy chọn;
-seed demo không gọi gateway, không cần secret. Chạy VNPay thật/sandbox cần cấu hình riêng.
+seed demo không gọi gateway và không cần credential VNPay. Chạy VNPay sandbox cần cấu hình riêng.
 
 ## Tài khoản
 
@@ -31,13 +30,12 @@ Mật khẩu demo chung: **`Demo@123`**, lưu BCrypt trong SQL.
 
 | Vai trò | Email | Số lượng |
 | --- | --- | --- |
-| ADMIN | `admin.demo@bcm.test` | 1 |
-| STAFF | `staff1.demo@bcm.test` … `staff4.demo@bcm.test` | 4 |
-| CUSTOMER | `customer1.demo@bcm.test` … `customer9.demo@bcm.test` | 9 |
-| CUSTOMER vãng lai | `guest@bcm.com` | 1 |
+| ADMIN | `admin@bcm.test` | 1 |
+| STAFF | `staff1@bcm.test` … `staff4@bcm.test` | 4 |
+| CUSTOMER | `customer1@bcm.test` … `customer9@bcm.test` | 9 |
 
-Tổng 15 tài khoản. ADMIN có thêm profile Staff để ghi nhận người thao tác, nhưng chỉ
-mang quyền ADMIN; bốn nhân viên mang quyền STAFF. Guest nằm trong mười khách hàng.
+Tổng 14 tài khoản. ADMIN có thêm profile Staff để ghi nhận người thao tác, nhưng chỉ
+mang quyền ADMIN. POS tạo hồ sơ khách vãng lai mà không tạo tài khoản đăng nhập.
 `BCM_SEED_ENABLED=false` trong Compose tránh seeder Java tạo thêm tài khoản ngoài bộ này.
 
 ## Dữ liệu
@@ -67,7 +65,7 @@ Tồn kho = lượng nhập đã nhận − lượng đã bán; dịch vụ khô
 
 ## Chạy lại và dữ liệu hiện có
 
-Volume tên `badminton_court_management_postgres_data` được Compose tạo tự động nếu
+Volume tên `courtpilot_postgres_data` được Compose tạo tự động nếu
 chưa có và tái sử dụng nếu đã tồn tại. Build lại image không xóa hoặc tạo lại DB.
 Không dùng `docker compose down -v` để cập nhật dữ liệu đang dùng.
 

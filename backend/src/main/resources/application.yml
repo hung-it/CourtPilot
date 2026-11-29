@@ -34,7 +34,7 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/badminton_court_db}
     username: ${DB_USER:bcm_admin}
-    password: ${DB_PASSWORD:12345}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
     # HikariCP (Connection Pool)
@@ -87,7 +87,7 @@ server:
 # JWT Configuration
 # ====================
 jwt:
-  secret: ${JWT_SECRET:dGhpc2lzYXZlcnlzZWN1cmVzZWNyZXRrZXlmb3JiYWRtaW50b25jb3VydG1hbmFnZW1lbnRzeXN0ZW0xMjM0NTY3ODkw}
+  secret: ${JWT_SECRET}
   access-token-expiration: 3600000    # 1 hour (in milliseconds)
   refresh-token-expiration: 604800000 # 7 days (in milliseconds)
 

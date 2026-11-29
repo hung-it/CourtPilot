@@ -2,9 +2,13 @@
 
 ## New machine
 
-Run docker compose up -d --build from the repository root. The Compose project is badminton_court_management. Frontends use nginx on ports 5173/5174, backend 8080, PostgreSQL host port 5433. A fresh volume loads schema and demo data; see [demo data](DEMO-DATA.md) and [DB upgrades](../db/README.md).
+Create `.env` as shown in the [README](../README.md), then run
+`docker compose up -d --build` from the repository root. The Compose project
+is `courtpilot`. It uses `courtpilot_postgres_data` and publishes the Nginx
+frontends on 5173/5174, the API on 8080 and PostgreSQL on 5433, all on loopback.
+A fresh volume loads the [demo data](DEMO-DATA.md).
 
-Configure .env.example values for the intended environment. Both web apps use the same backend/database; POS walk-in profiles do not require a guest login UUID.
+Both web apps use the same backend/database. Walk-in POS profiles have no login.
 
 ## Existing development database
 
@@ -12,15 +16,14 @@ Configure .env.example values for the intended environment. Both web apps use th
 
 The retained upgrades are booking-ux-upgrade.sql, product-promotions-upgrade.sql, court-promotions-upgrade.sql and email-identity-upgrade.sql. SQL init mounts only execute on fresh volumes. Do not reset a volume to repair an upgrade failure.
 
-## Current local environment
-
-The complete manual-test database was backed up, restored, upgraded and promoted to `badminton_court_db` on 13/11/2026. It preserves the existing accounts, 210 courts, 106 bookings and 155 invoices at promotion. The previous original DB and retired test databases have backups in `backups/`.
-
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-shared-docker.ps1
 ```
 
-The manual override has been retired. Use only the base `docker-compose.yml`; the runtime database is `badminton_court_db` on `bcm-postgres`, host port 5433. Regression runners deliberately recreate disposable databases when invoked; they are not part of normal project startup.
+The script addresses PostgreSQL through the `courtpilot` Compose project. The
+original BCM project and its volume are separate. If BCM is running on the
+same host ports, use a local Compose port override for a parallel demo.
+Regression and acceptance use their own test containers.
 
 ## Native tools
 
