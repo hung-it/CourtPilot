@@ -52,7 +52,7 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate  # validate: Chỉ kiểm tra, KHÔNG tự động tạo/sửa table
-    show-sql: true        # In SQL ra console (dev only)
+    show-sql: false
     properties:
       hibernate:
         format_sql: true  # Format SQL cho dễ đọc
@@ -97,11 +97,6 @@ jwt:
 logging:
   level:
     root: INFO
-    com.bcm: DEBUG
-    org.springframework.web: DEBUG
-    org.springframework.security: DEBUG
-    org.hibernate.SQL: DEBUG
-    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
 
