@@ -22,8 +22,29 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-shared-docker.
 
 The script addresses PostgreSQL through the `courtpilot` Compose project. The
 original BCM project and its volume are separate. If BCM is running on the
-same host ports, use a local Compose port override for a parallel demo.
-Regression and acceptance use their own test containers.
+same host ports, save this override as `.tools/compose-ports.yml`:
+
+```yaml
+services:
+  postgres:
+    ports: !override ["127.0.0.1:15433:5432"]
+  backend:
+    ports: !override ["127.0.0.1:18082:8080"]
+  web-admin:
+    ports: !override ["127.0.0.1:15183:80"]
+  web-user:
+    ports: !override ["127.0.0.1:15184:80"]
+```
+
+On Windows, run the demo with the override loaded for the current shell:
+
+```powershell
+$env:COMPOSE_FILE = 'docker-compose.yml;.tools/compose-ports.yml'
+docker compose up -d --build
+```
+
+Use ports 15183 and 15184 for the browser demo. Regression and acceptance use
+their own test containers.
 
 ## Native tools
 

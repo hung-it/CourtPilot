@@ -72,11 +72,12 @@ Run each frontend in a separate terminal with npm --prefix web-admin run dev and
 |---|---|
 | Database setup / upgrades | [DB guide](db/README.md), [database design](docs/database.md) |
 | Docker / demo | [Shared Docker](docs/SHARED-DOCKER.md), [demo data](docs/DEMO-DATA.md) |
+| Backend rules | [Booking and payment rules](docs/business-rules.md), [access matrix](docs/access-matrix.md) |
 | Payments / invoices | [Payment flow](docs/payment-invoice-flow.md) |
 | Promotions | [Promotions](docs/promotions.md) |
 | Suppliers / inventory | [Import logic](docs/SUPPLIER_IMPORT_LOGIC.md) |
 | Business diagrams | [Use cases](docs/usecase.md), [activities](docs/activity.md), [sequences](docs/sequence.md) |
-| Verification commands | [Testing](docs/testing.md) |
+| Verification | [Testing commands](docs/testing.md), [latest baseline](docs/reports/2026-11-30-regression.md) |
 | Fixed P1/P2/frontend issues and remaining work | [Fix summary, 11-12 November 2026](docs/tong-hop-loi-da-sua-2026-11-11-den-12.md) |
 
 Source code and SQL schema take precedence over historical design descriptions. Do not commit secrets, database dumps or test logs.
@@ -86,3 +87,4 @@ Source code and SQL schema take precedence over historical design descriptions. 
 Use the seeded accounts only with the local demo. Keep credentials in the
 ignored `.env` file or the process environment. Share a redacted description
 with the maintainer privately if you find a security issue.
+[Repository security review](docs/reports/portfolio-security.md)

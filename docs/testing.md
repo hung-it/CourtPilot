@@ -1,5 +1,7 @@
 # Kiểm thử project
 
+Báo cáo gần nhất cho CourtPilot nằm tại [baseline 30/11/2026](reports/2026-11-30-regression.md).
+
 ## Backend và HTTP
 
 Tại thư mục gốc, cần Docker Desktop, JDK và Maven:
