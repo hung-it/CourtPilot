@@ -127,7 +127,14 @@ class FeatureAcceptanceTest {
   UUID retry=UUID.fromString(pay(b,"VNPAY",201).path("paymentAttemptId").asText());assertThat(retry).isNotEqualTo(a);
   db.update("update bookings set expires_at=current_timestamp-interval '6 minutes' where id=?",b);assertThat(expiration.expireBooking(b)).isTrue();assertThat(ipn(fields(retry,"00","10000000"))).isEqualTo("99");assertThat(state(b)).isNotEqualTo("PAID");
  }
- @Test void foreignBookingCannotPay()throws Exception{UUID b=book();db.update("update bookings set customer_id=(select id from customers where id<>? limit 1) where id=?",cid,b);try{pay(b,"VNPAY",403);}finally{db.update("update bookings set customer_id=? where id=?",cid,b);}assertThat(payments(b)).isZero();}
+ @Test void foreignBookingCannotPay()throws Exception{
+  UUID booking=book(), foreignCustomer=UUID.randomUUID();
+  db.update("INSERT INTO customers(id,full_name,phone) VALUES (?,'Other acceptance customer','0900000999')",foreignCustomer);
+  customers.add(foreignCustomer);
+  db.update("UPDATE bookings SET customer_id=? WHERE id=?",foreignCustomer,booking);
+  pay(booking,"VNPAY",403);
+  assertThat(payments(booking)).isZero();
+ }
  Map<String,Object> sale(UUID b,int quantity,String method){var m=new HashMap<String,Object>();m.put("customerId",cid);m.put("customerPhone",db.queryForObject("select phone from customers where id=?",String.class,cid));if(b!=null)m.put("bookingId",b);m.put("paymentMethod",method);m.put("items",List.of(Map.of("productId",product,"quantity",quantity)));m.put("idempotencyKey",UUID.randomUUID());m.put("paymentConfirmed",true);m.put("expectedTotal",10000L*quantity);return m;}
  @ParameterizedTest @ValueSource(strings={"CASH","VNPAY"}) void posCheckoutInvoiceAndRevenue(String method)throws Exception{
   String today=LocalDate.now().toString();
