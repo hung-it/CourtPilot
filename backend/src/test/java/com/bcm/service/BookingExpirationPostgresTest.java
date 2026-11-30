@@ -68,6 +68,7 @@ class BookingExpirationPostgresTest {
     }
 
     @MockBean(name = "bookingExpirationClock") private Clock clock;
+    @Autowired private BookingExpirationJob job;
     @Autowired private BookingExpirationService expiration;
     @Autowired private AvailabilityService availability;
     @Autowired private ScheduledAnnotationBeanPostProcessor scheduling;
