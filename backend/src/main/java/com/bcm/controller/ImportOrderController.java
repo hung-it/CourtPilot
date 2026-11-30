@@ -68,6 +68,8 @@ public class ImportOrderController {
     }
 
     @PostMapping("/{id}/approve")
+    @io.swagger.v3.oas.annotations.Operation(summary = "Receive a draft import order",
+            description = "ADMIN only. Inventory and order status change together. Repeated approval cannot add stock twice.")
     public ResponseEntity<ApiResponse<ImportOrderResponse>> approve(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.success("Duyệt phiếu nhập thành công",
                 importOrderService.approve(id)));

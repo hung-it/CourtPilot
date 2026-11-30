@@ -104,6 +104,27 @@ class FeatureAcceptanceTest {
   assertThat(db.queryForObject("select deleted_at is not null from users where id=?",Boolean.class,row.get("id"))).isTrue();
  }
  @ParameterizedTest @ValueSource(strings={"STAFF","CUSTOMER"}) void managementAuthorization(String role)throws Exception{call(get("/admin/customers"),role,403);call(get("/analytics/invoices"),role,"STAFF".equals(role)?200:403);call(post("/analytics/invoices"),role,403);}
+ @Test void generatedOpenApiMatchesMainBusinessRoutes()throws Exception{
+  var response=mvc.perform(get("/api/api-docs").contextPath("/api")).andReturn().getResponse();
+  assertThat(response.getStatus()).isEqualTo(200);
+  var spec=mapper.readTree(response.getContentAsString());
+  assertThat(spec.path("servers").get(0).path("url").asText()).isEqualTo("/api");
+  var paths=spec.path("paths");
+  for(var entry:Map.of(
+          "/bookings","201","/bookings/{bookingId}/payments","201","/pos/sales","201",
+          "/checkout/{bookingIdentifier}","200","/import-orders/{id}/approve","200").entrySet()){
+   assertThat(paths.path(entry.getKey()).path("post").path("responses").has(entry.getValue()))
+           .as("POST %s documents %s",entry.getKey(),entry.getValue()).isTrue();
+  }
+  for(String route:List.of("/analytics/invoices/{id}","/analytics/revenue-breakdown","/payments/vnpay/ipn")){
+   assertThat(paths.path(route).path("get").path("responses").has("200")).as("GET %s",route).isTrue();
+  }
+  var ipn=paths.path("/payments/vnpay/ipn").path("get");
+  assertThat(ipn.path("security").isArray()).isTrue();
+  assertThat(ipn.path("security").size()).isZero();
+  var schema=spec.path("components").path("schemas").path("VnPayIpnAcknowledgment").path("properties");
+  assertThat(schema.has("RspCode")&&schema.has("Message")&&!schema.has("success")).isTrue();
+ }
  @Test void bookingHoldExpiryAndPastSlot()throws Exception{
   UUID b=book();assertThat(state(b)).isEqualTo("PENDING");assertThat(db.queryForObject("select count(*) from booking_details where booking_id=? and court_id=? and time_slot_id=?",Integer.class,b,court,slot)).isEqualTo(1);
   call(json(post("/bookings"),bookingBody(LocalDate.now().plusDays(7))),"CUSTOMER",409);

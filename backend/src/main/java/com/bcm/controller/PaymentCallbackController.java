@@ -29,7 +29,7 @@ public class PaymentCallbackController {
             + "no dedicated VNPay late-payment code exists, and unsettled results must not claim 00/02. "
             + "Booking then Payment row locks serialize concurrent callbacks with expiration.")
     @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", useReturnTypeSchema = true,
                     description = "Provider JSON only: 00 handled success/non-success, 01 unknown, 02 confirmed replay, "
                             + "04 amount mismatch, 97 invalid checksum, 99 domain conflict/late/nonpayable/system error")
     })
