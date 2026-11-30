@@ -5,6 +5,7 @@
 .tools
 .backups
 backups
+scratch
 .env
 .env.*
 **/*.local.*

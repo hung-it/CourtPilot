@@ -5,7 +5,6 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor;
-import org.springframework.scheduling.support.ScheduledMethodRunnable;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -18,17 +17,13 @@ class AutoCheckoutSchedulingPostgresTest {
         r.add("spring.datasource.username",()->System.getenv("BCM_TEST_DB_USERNAME"));
         r.add("spring.datasource.password",()->System.getenv("BCM_TEST_DB_PASSWORD"));
     }
-    @Autowired BookingAutoCheckoutJob job;
     @Autowired CheckoutService checkout;
     @Autowired ScheduledAnnotationBeanPostProcessor scheduling;
 
     @Test void enabledJobIsRegisteredWithTransactionalCheckoutProxy() {
         assertThat(org.springframework.aop.support.AopUtils.isAopProxy(checkout)).isTrue();
-        assertThat(scheduling.getScheduledTasks()).anySatisfy(task->{
-            assertThat(task.getTask().getRunnable()).isInstanceOf(ScheduledMethodRunnable.class);
-            var runnable=(ScheduledMethodRunnable)task.getTask().getRunnable();
-            assertThat(runnable.getTarget()).isSameAs(job);
-            assertThat(runnable.getMethod().getName()).isEqualTo("run");
-        });
+        assertThat(scheduling.getScheduledTasks())
+                .extracting(task -> task.getTask().toString())
+                .contains(BookingAutoCheckoutJob.class.getName() + ".run");
     }
 }

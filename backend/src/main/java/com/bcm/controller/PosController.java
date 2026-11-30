@@ -84,6 +84,8 @@ public class PosController {
     }
 
     @PostMapping("/sales")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", useReturnTypeSchema = true,
+            description = "POS sale or replay. STAFF and ADMIN.")
     @io.swagger.v3.oas.annotations.Operation(summary="Lưu đơn POS",description="idempotencyKey UUID bắt buộc cho /sales; retry giữ nguyên key/body. Bán lẻ yêu cầu paymentConfirmed=true và CASH/VNPAY thủ công; reference tùy chọn. Gắn Booking chỉ tạo DRAFT, payment_method NULL, trừ kho ngay; hủy nháp hoàn kho một lần. staffId không quyết định actor. promotionCode tùy chọn là mã khuyến mãi PRODUCT. Khi nhập mã, kiểm tra tổng số lượng giỏ và hiệu lực; áp tỷ lệ cho các mặt hàng trong đơn, không cần mặt hàng gốc. Chọn ưu đãi tốt nhất mỗi dòng, không cộng dồn và không thay đổi tiền sân. Kiểm tra lại khi lưu.")
     public ResponseEntity<ApiResponse<Invoice>> sell(@Valid @RequestBody PosSaleRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)

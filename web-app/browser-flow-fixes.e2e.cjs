@@ -67,9 +67,10 @@ const bookingId='11111111-1111-4111-8111-111111111111',invoiceId='22222222-2222-
   });
   await desk.goto(admin+'/?tab=pos',{waitUntil:'domcontentloaded'});
   const drafts=desk.getByRole('region',{name:'Đơn POS chờ kết toán'});
-  await expect(drafts.getByText(invoiceId,{exact:true})).toBeVisible();
-  await desk.reload({waitUntil:'domcontentloaded'});await expect(drafts.getByText(invoiceId,{exact:true})).toBeVisible();
-  await drafts.getByText('Xem mặt hàng',{exact:true}).click();await expect(drafts).toContainText('Snapshot item');
+  const draftRow=drafts.getByRole('row').filter({hasText:invoiceId.slice(0,8)});
+  await expect(draftRow).toBeVisible();
+  await desk.reload({waitUntil:'domcontentloaded'});await expect(draftRow).toBeVisible();
+  await draftRow.click();await expect(desk.getByRole('region',{name:'Chi tiết đơn POS nháp'})).toContainText('Snapshot item');
   await drafts.getByRole('button',{name:'Hủy đơn nháp',exact:true}).click();
   await expect(desk.getByRole('dialog')).toContainText('9.000');
   await desk.getByRole('button',{name:'Xác nhận hủy đơn nháp',exact:true}).click();

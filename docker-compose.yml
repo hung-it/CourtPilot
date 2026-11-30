@@ -1,21 +1,20 @@
-name: badminton_court_management
+name: courtpilot
 
 services:
   postgres:
     image: postgres:15-alpine
-    container_name: bcm-postgres
     restart: unless-stopped
 
     environment:
       POSTGRES_DB: badminton_court_db
       POSTGRES_USER: bcm_admin
-      POSTGRES_PASSWORD: "12345"
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
       PGDATA: /var/lib/postgresql/data/pgdata
 
     ports:
       # Host 5433: native PostgreSQL trên Windows đã chiếm 5432,
       # application.yml mặc định trỏ localhost:5433
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -77,7 +76,6 @@ services:
       context: ./backend
       dockerfile: Dockerfile
 
-    container_name: bcm-backend
     restart: unless-stopped
 
     depends_on:
@@ -90,7 +88,8 @@ services:
       TZ: Asia/Ho_Chi_Minh
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/badminton_court_db
       SPRING_DATASOURCE_USERNAME: bcm_admin
-      SPRING_DATASOURCE_PASSWORD: "12345"
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       SPRING_JPA_HIBERNATE_DDL_AUTO: validate
       BOOKING_PAYMENT_ENABLED_METHODS: VNPAY
       BCM_SEED_ENABLED: "false"
@@ -102,7 +101,7 @@ services:
       BOOKING_PAYMENT_FRONTEND_RESULT_URL: ${BOOKING_PAYMENT_FRONTEND_RESULT_URL:-http://localhost:5174/payment-result}
 
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
 
 
   web-admin:
@@ -112,7 +111,7 @@ services:
       args:
         WEB_DIR: web-admin
     ports:
-      - "5173:80"
+      - "127.0.0.1:5173:80"
     depends_on:
       - backend
     restart: unless-stopped
@@ -124,11 +123,10 @@ services:
       args:
         WEB_DIR: web-app
     ports:
-      - "5174:80"
+      - "127.0.0.1:5174:80"
     depends_on:
       - backend
     restart: unless-stopped
 
 volumes:
   postgres_data:
-    name: badminton_court_management_postgres_data

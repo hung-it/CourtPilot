@@ -36,6 +36,9 @@ env
 /db/member2-payment-method-upgrade.sql
 .backups/
 
-# backups/ kept out of git except the audit dump
+# Local database archives and debug artifacts.
 backups/
-!backups/bcm-remove-transfer-2026-11-05T09-39-40-425Z.dump
+*.dump
+*.backup
+/scratch/
+__pycache__/

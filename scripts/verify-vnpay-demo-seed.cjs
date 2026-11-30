@@ -22,7 +22,7 @@ const verify=`DO $test$ BEGIN
  IF EXISTS(SELECT 1 FROM pg_temp.invoice_details WHERE id IN ${ids('line')} AND (product_type IS DISTINCT FROM 'SERVICE' OR stock_deducted IS DISTINCT FROM FALSE)) THEN RAISE EXCEPTION 'Wrong service snapshot'; END IF;
  END $test$;`;
 function run(name,body,error){
- const r=spawnSync('docker',['exec','-i','bcm-postgres','psql','-X','-U','bcm_admin','-d','badminton_court_db','-v','ON_ERROR_STOP=1','-q'],{input:setup+body,encoding:'utf8'});
+ const r=spawnSync('docker',['compose','-p','courtpilot','exec','-T','postgres','psql','-X','-U','bcm_admin','-d','badminton_court_db','-v','ON_ERROR_STOP=1','-q'],{cwd:path.join(__dirname,'..'),input:setup+body,encoding:'utf8'});
  if(r.error)throw r.error;
  if(error){assert.notEqual(r.status,0,name);assert.match(r.stderr,error,name);}
  else assert.equal(r.status,0,name+': '+r.stderr);

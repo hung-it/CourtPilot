@@ -59,10 +59,14 @@ export default function App(){
  const [checkoutPaymentMethod,setCheckoutPaymentMethod]=useState('CASH');
  const [checkoutSlip,setCheckoutSlip]=useState(null);
  const [checkoutOpen,setCheckoutOpen]=useState(false);
+ const checkoutHandoff=useRef(null);
+ const checkoutPreview=useRef(null);
+ const checkoutSavedSale=useRef(false);
  const [pendingBooking,setPendingBooking]=useState(null);
  const [receiptBooking,setReceiptBooking]=useState(null);
   const [activeBookings,setActiveBookings]=useState([]);
   const [activeBusy,setActiveBusy]=useState(false);
+ const [activeLoaded,setActiveLoaded]=useState(false);
   const [activeError,setActiveError]=useState('');
 
  useEffect(()=>{setPosConfirmed(false);posAttempt.current=null;},[posCart,posMode,posBookingId,posPromotionCode,posPaymentMethod,posQuote?.totalAmount,posPhone,posBuyerId]);
@@ -111,10 +115,12 @@ export default function App(){
     setImportOrders(orders||[]);setSuppliers(supps||[]);
    }else if(tab==='checkout'){
         setActiveBusy(true);
+         setActiveLoaded(false);
         setActiveError('');
         try{
           const data=await api('/checkout/active-bookings');
           setActiveBookings(data||[]);
+           setActiveLoaded(true);
         }catch(e){setActiveError(e.message);}
         finally{setActiveBusy(false);}
    }
@@ -230,16 +236,43 @@ useEffect(()=>{
    setPosCart([]);posAttempt.current=null;setPosConfirmed(false);if(!bookingId)setPosPhone('');
    setPosPromotionCode('');
    setNotice(bookingId?'Đã thêm hàng vào đơn đặt sân. Xem bill gộp và xác nhận phần tiền còn phải thu.':'Bán hàng thành công! Hóa đơn chỉ gồm hàng hóa, không kèm tiền sân.');
-   if(bookingId){setCheckoutBookingId(bookingId);setCheckoutOpen(true);setCheckoutPaymentMethod('CASH');setCheckoutSlip(null);setTab('checkout');try{const v=await api('/checkout/'+bookingId);setCheckoutSlip({...v,id:'Xem trước',bookingId,courtFee:v.court_fee,productFee:v.product_fee,totalAmount:v.total_amount,status:'DRAFT'});}catch(e){setError('Đã lưu hàng vào đơn. Không tải được bill; hãy lập phiếu để tải lại. '+e.message);}}
    await load();
+   if(bookingId){
+    checkoutHandoff.current=bookingId;
+    setTab('checkout');
+   }
   }catch(e){setError(e.message);if(e.message.includes('tra cứu lại')){posAttempt.current=null;setPosBuyerLookup(v=>v+1);}if(e.message.includes('Báo giá')){posAttempt.current=null;setPosConfirmed(false);setPosQuoteVersion(v=>v+1);}}finally{setSaving(false);}
  }
 
  // Checkout handlers
- async function createCheckoutSlip(id=checkoutBookingId){
+ function closeCheckout(){
+  if(checkoutPreview.current){
+   checkoutPreview.current=null;
+   setSaving(false);
+  }
+  setCheckoutOpen(false);
+ }
+
+ async function createCheckoutSlip(id=checkoutBookingId, savedSale=false){
+  const request=Symbol();
+  checkoutPreview.current=request;
+  checkoutSavedSale.current=savedSale;
   setCheckoutBookingId(id);setCheckoutOpen(true);setCheckoutSlip(null);setCheckoutConfirmed(false);setCheckoutPaymentMethod('CASH');setError('');setSaving(true);
-  try{const v=await api('/checkout/'+id);setCheckoutSlip({...v,id:'Xem trước',bookingId:v.bookingId||id,courtFee:v.court_fee,productFee:v.product_fee,totalAmount:v.total_amount,status:'DRAFT'});}
-  catch(e){setError(e.message)}finally{setSaving(false)}
+  try{
+   const v=await api('/checkout/'+id);
+   if(checkoutPreview.current===request){
+    setCheckoutSlip({...v,id:'Xem trước',bookingId:v.bookingId||id,courtFee:v.court_fee,productFee:v.product_fee,totalAmount:v.total_amount,status:'DRAFT'});
+   }
+  }catch(e){
+   if(checkoutPreview.current===request){
+    setError(savedSale?'Đã lưu hàng vào đơn. Không tải được bill. '+e.message:e.message);
+   }
+  }finally{
+   if(checkoutPreview.current===request){
+    checkoutPreview.current=null;
+    setSaving(false);
+   }
+  }
  }
  async function confirmCheckout(){
   if(!checkoutSlip||checkoutSlip.status==='PAID')return;
@@ -296,7 +329,12 @@ useEffect(()=>{
   }catch(e){setError(e.message);}finally{setSaving(false);}
  }
 
- useEffect(()=>{setModal(null);setSelectedImport(null);setImportModalOpen(false);setCheckoutOpen(false);setPendingBooking(null);setPriceApprovalTarget(null)},[tab]);
+ useEffect(()=>{
+  setModal(null);setSelectedImport(null);setImportModalOpen(false);closeCheckout();setPendingBooking(null);setPriceApprovalTarget(null);
+  const bookingId=checkoutHandoff.current;
+  checkoutHandoff.current=null;
+  if(tab==='checkout'&&bookingId)void createCheckoutSlip(bookingId,true);
+ },[tab]);
  const rows=data[tab]?data[tab].filter(x=>{const text=[x.name,x.categoryName,x.courtNumber,x.startTime,x.endTime,labels[x.type],labels[x.status]].join(' ').toLocaleLowerCase('vi');if(tab==='time-slots')return true;return text.includes(query.toLocaleLowerCase('vi'))&&(!filter||(tab==='products'?x.categoryId===filter:x.status===filter))}):[];
  const title=allTabs.find(([k])=>k===tab)?.[1]||'';
  const checkoutPaidCourt=Number(checkoutSlip?.paidCourtAmount||0);
@@ -454,12 +492,12 @@ useEffect(()=>{
       )}
     </section>
     {pendingBooking&&<InlinePanel onClose={()=>setPendingBooking(null)} valid={filteredBookings.some(b=>b.bookingId===pendingBooking.bookingId)} panelKey={pendingBooking.bookingId}><section aria-label="Chi tiết đặt sân chờ thanh toán"><div className="dialog-head"><h2>Đặt sân chờ thanh toán</h2><button aria-label="Đóng chi tiết chờ thanh toán" onClick={()=>setPendingBooking(null)}>X</button></div><dl className="invoice-detail-meta"><div><dt>Mã đặt sân</dt><dd>{pendingBooking.bookingId}</dd></div><div><dt>Khách hàng</dt><dd>{pendingBooking.customerName||'—'}</dd></div><div><dt>Số điện thoại</dt><dd>{pendingBooking.customerPhone||'—'}</dd></div><div><dt>Chi tiết sân</dt><dd>{pendingBooking.courtDetails||'—'}</dd></div><div><dt>Tiền sân</dt><dd>{money(pendingBooking.finalAmount??pendingBooking.courtFee)}</dd></div></dl><div className="dialog-foot"><button className="primary" disabled={saving} onClick={()=>setReceiptBooking(pendingBooking)}>Thu tiền tại quầy</button></div></section></InlinePanel>}
-    {checkoutOpen&&<InlinePanel onClose={()=>setCheckoutOpen(false)} busy={saving} panelKey={checkoutSlip?.bookingId} valid={!checkoutSlip||filteredBookings.some(b=>b.bookingId===checkoutSlip.bookingId)}><section className="dialog checkout-dialog" role="region" aria-labelledby="checkout-dialog-title">
-     <div className="dialog-head"><h2 id="checkout-dialog-title">Chi tiết thanh toán trả sân</h2><button aria-label="Đóng bill" disabled={saving} onClick={()=>{setCheckoutOpen(false);setError('');}}>✕</button></div>
+    {checkoutOpen&&<InlinePanel onClose={closeCheckout} busy={saving} panelKey={checkoutSlip?.bookingId} valid={!activeLoaded||!checkoutSlip||filteredBookings.some(b=>b.bookingId===checkoutSlip.bookingId)}><section className="dialog checkout-dialog" role="region" aria-labelledby="checkout-dialog-title">
+     <div className="dialog-head"><h2 id="checkout-dialog-title">Chi tiết thanh toán trả sân</h2><button aria-label="Đóng bill" disabled={saving} onClick={()=>{closeCheckout();setError('');}}>✕</button></div>
      {error&&<div className="alert error" role="alert">{error}</div>}
      {saving&&!checkoutSlip&&<p role="status">Đang tải bill…</p>}
      {checkoutSlip?.status==='DRAFT'&&<button className="secondary" disabled={saving} onClick={()=>createCheckoutSlip()}>↻ Cập nhật bill</button>}
-     {!checkoutSlip&&!saving&&<button className="secondary" onClick={()=>createCheckoutSlip()}>Tải lại bill</button>}
+     {!checkoutSlip&&!saving&&<button className="secondary" onClick={()=>createCheckoutSlip(checkoutBookingId,checkoutSavedSale.current)}>Tải lại bill</button>}
      <div className="checkout-layout">
       <div className="invoice-paper">
        {checkoutSlip&&<div className="checkout-slip-content">

@@ -75,7 +75,7 @@ public class AnalyticsController {
 
     @GetMapping("/invoices/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
-    @Operation(summary="Chi tiết hóa đơn doanh thu", description="Giá, số lượng và giảm giá lấy từ dữ liệu hóa đơn đã lưu; Tên sản phẩm dùng snapshot; dòng cũ thiếu snapshot được đánh dấu. Trả kèm khoản thu và actor xác nhận.")
+    @Operation(summary="Chi tiết hóa đơn doanh thu", description="STAFF và ADMIN. Giá, số lượng, giảm giá và tên sản phẩm lấy từ snapshot. Trả kèm khoản thu và actor xác nhận. Doanh thu và thống kê dành cho ADMIN.")
     public ApiResponse<com.bcm.dto.response.InvoiceReportResponse> invoice(@org.springframework.web.bind.annotation.PathVariable java.util.UUID id) {
         return ApiResponse.success(analyticsService.invoice(id));
     }
