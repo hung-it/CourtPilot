@@ -1,0 +1,151 @@
+name: CourtPilot CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: PostgreSQL regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Run regression on disposable PostgreSQL
+        shell: pwsh
+        run: ./scripts/verify-p1.ps1
+      - name: Verify Surefire reports
+        if: always()
+        run: >
+          python3 scripts/ci/check-surefire.py backend/target/surefire-reports
+          backend/target/regression-summary.json
+          BookingConcurrencyPostgresTest BookingExpirationPostgresTest
+          BookingWriteAuthorizationPostgresTest PaymentCallbackConcurrencyPostgresTest
+          CheckoutReceiptPostgresTest PosServiceTest PosVoucherUsagePostgresTest
+          ImportOrderTotalPostgresTest RevenueBreakdownPostgresTest
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: regression-${{ github.sha }}
+          path: backend/target/regression-summary.json
+
+  acceptance:
+    name: HTTP acceptance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Run acceptance on a separate PostgreSQL
+        shell: pwsh
+        run: ./scripts/verify-p1-acceptance.ps1
+      - name: Verify Surefire reports
+        if: always()
+        run: >
+          python3 scripts/ci/check-surefire.py backend/target/surefire-reports
+          backend/target/acceptance-summary.json
+          FeatureAcceptanceTest AccountSecurityAcceptanceTest
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: acceptance-${{ github.sha }}
+          path: backend/target/acceptance-summary.json
+
+  frontend:
+    name: Frontend and browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            web-admin/package-lock.json
+            web-app/package-lock.json
+      - run: |
+          npm ci --prefix web-app
+          npm ci --prefix web-admin
+          node --test web-app/*.test.mjs
+          npm run build --prefix web-app
+          npm run build --prefix web-admin
+      - run: |
+          npm install --prefix .tools/ci-browser --no-save --package-lock=false --ignore-scripts playwright@1.58.2
+          node .tools/ci-browser/node_modules/playwright/cli.js install --with-deps msedge
+          node scripts/verify-browser-fixtures.cjs
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: browser-${{ github.sha }}
+          path: backend/target/browser-summary.json
+
+  compose:
+    name: Compose demo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+      - run: python3 scripts/ci/compose-smoke.py
+
+  security:
+    name: Security scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - run: bash scripts/ci/security.sh
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: security-${{ github.sha }}
+          path: backend/target/security-summary.json
+
+  database:
+    name: Database lifecycle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: python3 scripts/ci/db-lifecycle.py
+
+  gate:
+    name: CourtPilot Gate
+    if: always()
+    needs: [backend, acceptance, frontend, compose, security, database]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every job to pass
+        env:
+          JOB_RESULTS: "${{ join(needs.*.result, ' ') }}"
+        run: |
+          read -ra results <<< "$JOB_RESULTS"
+          test "${#results[@]}" -eq 6
+          for result in "${results[@]}"; do
+            test "$result" = success || exit 1
+          done

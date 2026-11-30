@@ -1,0 +1,9 @@
+[
+  {"init": "01-init.sql", "file": "migration.sql", "kind": "baseline"},
+  {"init": "02-booking-ux-upgrade.sql", "file": "upgrades/booking-ux-upgrade.sql", "kind": "upgrade"},
+  {"init": "03-branches-seed.sql", "file": "seeds/branches-seed.sql", "kind": "demo"},
+  {"init": "06-product-promotions-upgrade.sql", "file": "upgrades/product-promotions-upgrade.sql", "kind": "upgrade"},
+  {"init": "07-court-promotions-upgrade.sql", "file": "upgrades/court-promotions-upgrade.sql", "kind": "upgrade"},
+  {"init": "08-demo-seed.sql", "file": "demo-seed.sql", "kind": "demo"},
+  {"init": "09-email-identity-upgrade.sql", "file": "upgrades/email-identity-upgrade.sql", "kind": "upgrade"}
+]

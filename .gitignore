@@ -41,3 +41,4 @@ backups/
 *.dump
 *.backup
 /scratch/
+__pycache__/
