@@ -46,5 +46,11 @@ Push-Location backend
 $mavenExit=$LASTEXITCODE
 Pop-Location
 $ErrorActionPreference='Stop'
-if ($mavenExit -ne 0) { throw 'P1 acceptance failed; see backend/target/p1-acceptance.log' }
+if ($mavenExit -ne 0) {
+    if (-not (Get-ChildItem backend/target/surefire-reports -Filter 'TEST-*.xml' -ErrorAction SilentlyContinue)) {
+        Select-String -LiteralPath backend/target/p1-acceptance.log -Pattern '^\[ERROR\]' |
+            Select-Object -First 8 -ExpandProperty Line
+    }
+    throw 'P1 acceptance failed; see backend/target/p1-acceptance.log'
+}
 Write-Host 'P1 acceptance passed. Log: backend/target/p1-acceptance.log'
