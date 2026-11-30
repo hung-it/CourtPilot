@@ -439,6 +439,8 @@ DECLARE
     cancel_inv uuid; cancel_line uuid;
     failed_booking uuid; failed_txn uuid;
     pending_booking uuid; pending_txn uuid;
+    pending_court uuid; pending_slot uuid; pending_amount numeric;
+    pending_date date := current_date + 1;
     stamp_base timestamp := current_date - interval '2 days' + interval '14 hours';
 BEGIN
     SELECT id INTO cust_draft FROM customers WHERE id = uuid_generate_v5(ns, 'customer-6');
@@ -489,13 +491,27 @@ BEGIN
     pending_booking := uuid_generate_v5(ns, 'sample-pending-booking-1');
     pending_txn := uuid_generate_v5(ns, 'sample-pending-txn-1');
     IF NOT EXISTS (SELECT 1 FROM bookings WHERE id = pending_booking) THEN
+        SELECT c.id, t.id, round(c.base_price * t.price_multiplier, 2)
+        INTO STRICT pending_court, pending_slot, pending_amount
+        FROM courts c JOIN branches b ON b.id = c.branch_id AND b.active
+        CROSS JOIN time_slots t
+        WHERE c.status = 'AVAILABLE' AND c.deleted_at IS NULL AND c.base_price > 0
+          AND t.deleted_at IS NULL AND NOT EXISTS (
+            SELECT 1 FROM booking_details d
+            WHERE d.court_id = c.id AND d.time_slot_id = t.id AND d.booking_date = pending_date
+          )
+        ORDER BY c.court_code, t.start_time LIMIT 1 FOR UPDATE OF c;
         INSERT INTO bookings(id, customer_id, status, court_fee, expires_at, created_at, updated_at, contact_full_name, contact_phone)
-        SELECT pending_booking, cust_pending, 'PENDING', 200000, current_timestamp + interval '15 minutes', current_timestamp - interval '2 minutes', current_timestamp - interval '2 minutes', c.full_name, c.phone
+        SELECT pending_booking, cust_pending, 'PENDING', pending_amount, current_timestamp + interval '15 minutes', current_timestamp - interval '2 minutes', current_timestamp - interval '2 minutes', c.full_name, c.phone
         FROM customers c WHERE c.id = cust_pending;
+        INSERT INTO booking_details(id, booking_id, court_id, time_slot_id, booking_date, price)
+        VALUES (uuid_generate_v5(ns, 'sample-pending-slot-1'), pending_booking, pending_court, pending_slot, pending_date, pending_amount);
     END IF;
     IF NOT EXISTS (SELECT 1 FROM payment_transactions WHERE id = pending_txn) THEN
         INSERT INTO payment_transactions(id, booking_id, invoice_id, payment_method, transaction_id, status, amount, transaction_date, created_at, source, note)
-        VALUES (pending_txn, pending_booking, NULL, 'VNPAY', 'BCM-DEMO-VNPAY-PENDING-1', 'PENDING', 200000, current_timestamp - interval '2 minutes', current_timestamp - interval '2 minutes', 'GATEWAY', 'MẪU PENDING: Giao dịch VNPay đang chờ khách hàng quét mã/xác thực OTP');
+        SELECT pending_txn, pending_booking, NULL, 'VNPAY', NULL, 'PENDING', b.final_amount, NULL,
+               current_timestamp - interval '2 minutes', 'GATEWAY', 'MẪU PENDING: Giao dịch VNPay đang chờ xác nhận'
+        FROM bookings b WHERE b.id = pending_booking;
     END IF;
 END $sample_invoices_and_payments$;
 COMMIT;

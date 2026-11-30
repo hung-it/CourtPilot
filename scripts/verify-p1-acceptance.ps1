@@ -39,11 +39,12 @@ foreach ($step in $upgrades) {
 $env:BCM_ACCEPTANCE_DB_URL='jdbc:postgresql://127.0.0.1:55438/bcm_acceptance_test'
 $env:BCM_POS_GUEST_USER_ID='00000000-0000-4000-8000-00000000b001'
 $env:MAVEN_OPTS='-Xms32m -Xmx512m -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=48m -Djdk.attach.allowAttachSelf=true'
+New-Item -ItemType Directory -Force backend/target | Out-Null
 $ErrorActionPreference='Continue'
 Push-Location backend
 & mvn -q -f pom.xml '-DforkCount=0' '-Dtest=com.bcm.acceptance.*Test' test *> target/p1-acceptance.log
 $mavenExit=$LASTEXITCODE
 Pop-Location
 $ErrorActionPreference='Stop'
-if ($mavenExit -ne 0) { Get-Content backend/target/p1-acceptance.log -Tail 25; throw 'P1 acceptance failed' }
+if ($mavenExit -ne 0) { throw 'P1 acceptance failed; see backend/target/p1-acceptance.log' }
 Write-Host 'P1 acceptance passed. Log: backend/target/p1-acceptance.log'

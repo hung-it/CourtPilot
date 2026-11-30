@@ -166,7 +166,11 @@ async function accountInvoiceRegression(){
     assert(requests.filter(r=>r.path.endsWith('/unlock')).every(r=>r.method==='POST'));
 
    }
-   await page.getByRole('button',{name:'Hóa đơn',exact:true}).click();assert.equal(await page.locator('.invoices-panel> .table-scroll th').count(),6);await page.locator('.invoices-panel tbody tr').first().waitFor();assert.equal(await page.getByRole('cell',{name:invoice.customerName,exact:true}).count(),0);await page.locator('.ms-main tbody tr').first().click();
+    await page.getByRole('button',{name:'Hóa đơn',exact:true}).click();
+    await page.locator('.invoices-panel tbody tr').first().waitFor();
+    assert.equal(await page.locator('.invoices-panel> .table-scroll th').count(),6);
+    assert.equal(await page.getByRole('cell',{name:invoice.customerName,exact:true}).count(),0);
+    await page.locator('.ms-main tbody tr').first().click();
    const dialog=page.locator('.ms-sub');await dialog.locator('.invoice-detail-phone').filter({hasText:invoice.customerPhone}).waitFor();assert.equal(await dialog.locator('.invoice-detail-customer strong').innerText(),invoice.customerName);assert.equal(await dialog.locator('h2').evaluate(e=>getComputedStyle(e).fontSize),'17px');await dialog.getByText('Nước suối',{exact:true}).waitFor();
    for(const width of [1440,1024,768,375]){await page.setViewportSize({width,height:900});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert(await dialog.evaluate(el=>{const family=getComputedStyle(el).fontFamily;return [...el.querySelectorAll('code,td,th,dt,dd,small,h2,h3')].every(e=>getComputedStyle(e).fontFamily===family)}));assert(await dialog.locator('small').evaluateAll(nodes=>nodes.every(e=>getComputedStyle(e).marginTop==='0px')));}
    await page.setViewportSize({width:1366,height:900});assert.match(await dialog.innerText(),/200\.000/);assert.match(await dialog.innerText(),/Thu ngân/);assert.equal(await dialog.getByRole('button',{name:/^Đóng$/i}).count(),0);assert.equal(await dialog.getByRole('button',{name:/^(X|✕|Đóng chi tiết hóa đơn)$/i}).count(),1);

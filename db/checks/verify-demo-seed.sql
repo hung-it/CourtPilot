@@ -16,10 +16,12 @@ BEGIN
        OR (SELECT count(*) FROM import_orders)<>15
        OR (SELECT count(*) FROM bookings WHERE status='COMPLETED')<>100
        OR (SELECT count(*) FROM bookings WHERE status='PAID')<>2
-       OR (SELECT count(*) FROM bookings WHERE status='PENDING')<>1
-       OR (SELECT count(*) FROM bookings)<>103
+       OR (SELECT count(*) FROM bookings WHERE status='PENDING')<>2
+       OR (SELECT count(*) FROM bookings WHERE status='EXPIRED')<>1
+       OR (SELECT count(*) FROM bookings)<>105
        OR (SELECT count(*) FROM invoices WHERE status='PAID')<>162
-       OR (SELECT count(*) FROM invoices WHERE status='DRAFT')<>1
+       OR (SELECT count(*) FROM invoices WHERE status='DRAFT')<>2
+       OR (SELECT count(*) FROM invoices WHERE status='CANCELLED')<>1
        OR (SELECT count(*) FROM promotions WHERE code LIKE 'KM-OFF-%' AND NOT is_active)<>3 THEN
         RAISE EXCEPTION 'BCM dataset counts do not match';
     END IF;
@@ -32,7 +34,8 @@ BEGIN
             AND (p.invoice_id=i.id OR p.booking_id=i.booking_id)))) THEN
         RAISE EXCEPTION 'Invoice lines/totals/receipts do not reconcile';
     END IF;
-    IF EXISTS(SELECT 1 FROM bookings b WHERE b.court_fee<>(SELECT sum(d.price) FROM booking_details d WHERE d.booking_id=b.id)
+    IF EXISTS(SELECT 1 FROM bookings b WHERE
+        (b.status<>'EXPIRED' AND b.court_fee IS DISTINCT FROM (SELECT sum(d.price) FROM booking_details d WHERE d.booking_id=b.id))
         OR (b.status IN ('PAID','COMPLETED') AND b.final_amount<>coalesce((SELECT sum(p.amount) FROM payment_transactions p WHERE p.booking_id=b.id AND p.status='SUCCESS'),0))) THEN
         RAISE EXCEPTION 'Court fee snapshot or booking receipt mismatch';
     END IF;

@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+env:
+  TZ: Asia/Ho_Chi_Minh
+
 concurrency:
   group: "${{ github.workflow }}-${{ github.ref }}"
   cancel-in-progress: true

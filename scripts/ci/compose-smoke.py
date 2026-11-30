@@ -5,7 +5,6 @@ import os
 from pathlib import Path
 import secrets
 import subprocess
-import sys
 from tempfile import TemporaryDirectory
 import time
 from urllib.error import URLError
@@ -91,6 +90,18 @@ def main():
             stock = "SELECT md5(string_agg(id::text || ':' || stock_quantity::text, ',' ORDER BY id)) FROM products"
             before = int(scalar(receipts))
             inventory = scalar(stock)
+            env["BCM_CHECKOUT_BOOKING_IDS"] = scalar("""
+              SELECT json_agg(b.id ORDER BY b.id)
+              FROM bookings b
+              WHERE b.id IN (
+                SELECT uuid_generate_v5('bcd00000-0000-4000-8000-000000000001',
+                       'live-checkout-' || dates.day || '-' || n)
+                FROM (SELECT DISTINCT created_at::date AS day FROM bookings) dates
+                CROSS JOIN generate_series(1,3) n
+              )
+            """)
+            if len(json.loads(env["BCM_CHECKOUT_BOOKING_IDS"]) or []) != 3:
+                raise RuntimeError("Expected three seeded checkout bookings")
             smoke = subprocess.run(["node", "scripts/verify-checkout-demo.mjs"], env=env,
                                    check=True, text=True, stdout=subprocess.PIPE)
             summary = json.loads(smoke.stdout.splitlines()[-1])

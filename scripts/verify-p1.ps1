@@ -71,7 +71,7 @@ Push-Location backend
 $mavenExit=$LASTEXITCODE
 Pop-Location
 $ErrorActionPreference='Stop'
-if ($mavenExit -ne 0) { Get-Content backend/target/p1-verify.log -Tail 35; throw 'P1 verification failed; see backend/target/p1-verify.log' }
+if ($mavenExit -ne 0) { throw 'P1 verification failed; see backend/target/p1-verify.log' }
 for ($run=1; $run -le $ConcurrencyRuns; $run++) {
     $ErrorActionPreference='Continue'
     Push-Location backend

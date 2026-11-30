@@ -11,7 +11,10 @@ async function api(path,body){
  return result.data;
 }
 token=(await api('/auth/login',{email:'admin@bcm.test',password:'Demo@123'})).accessToken;
-const active=await api('/checkout/active-bookings');
+const checkoutIds=JSON.parse(process.env.BCM_CHECKOUT_BOOKING_IDS||'null');
+const checkoutBookings=async()=>(await api('/checkout/active-bookings'))
+  .filter(booking=>!checkoutIds||checkoutIds.includes(booking.bookingId));
+const active=await checkoutBookings();
 assert.equal(active.length,3);
 assert.equal(active.filter(b=>b.status==='PAID').length,2);
 assert.equal(active.filter(b=>b.status==='PENDING').length,1);
@@ -35,7 +38,7 @@ for(const booking of active){
  if(preview.amountDue>0)addedReceipts+=1;
 }
 assert.equal(invoices.size,active.length);
-assert.equal((await api('/checkout/active-bookings')).length,0);
+assert.equal((await checkoutBookings()).length,0);
 assert.equal((await api('/admin/products')).find(p=>p.name==='Nước suối 500ml').stockQuantity,waterBefore,'Checkout must not deduct the draft stock twice');
 console.log('PASS: all three scenarios, concurrent receipt/checkout retries and no double stock deduction');
 console.log(JSON.stringify({ finalizedBookings:active.length, addedReceipts }));

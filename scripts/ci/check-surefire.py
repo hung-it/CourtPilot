@@ -14,14 +14,12 @@ def check(reports, required):
             name = suite.attrib["name"].rsplit(".", 1)[-1]
             counts = {key: int(suite.attrib[key]) for key in ("tests", "failures", "errors", "skipped")}
             cases = suite.findall("testcase")
-            retry = any(
-                child.tag in {"flakyFailure", "flakyError", "rerunFailure", "rerunError"}
-                for case in cases for child in case
-            )
+            unsuccessful_tags = {"failure", "error", "skipped", "flakyFailure", "flakyError", "rerunFailure", "rerunError"}
+            unsuccessful = [case.attrib["name"] for case in cases if any(child.tag in unsuccessful_tags for child in case)]
             if name in suites or not cases or counts["tests"] != len(cases):
                 failures.append(f"{name}: duplicate report or invalid test count")
-            if any(counts[key] for key in ("failures", "errors", "skipped")) or retry:
-                failures.append(f"{name}: unsuccessful, skipped, or retried tests")
+            if any(counts[key] for key in ("failures", "errors", "skipped")) or unsuccessful:
+                failures.append(f"{name}: unsuccessful, skipped, or retried tests: {', '.join(unsuccessful)}")
             suites[name] = counts
         except (ElementTree.ParseError, KeyError, ValueError, OSError) as error:
             failures.append(f"{path.name}: invalid report ({type(error).__name__})")
