@@ -50,28 +50,28 @@ $env:BCM_PROMOTION_READONLY_DB_USER=$env:DB_USER
 $env:BCM_PROMOTION_READONLY_DB_PASSWORD=$env:DB_PASSWORD
 $env:BCM_POS_GUEST_USER_ID='00000000-0000-4000-8000-00000000b001'
 $env:MAVEN_OPTS='-Xms32m -Xmx512m -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=48m -Djdk.attach.allowAttachSelf=true'
-if (-not $Tests) {
-    # A different checkout can leave deleted tests in target/test-classes. Never run those as regression evidence.
-    $ErrorActionPreference='Continue'
-    Push-Location backend
-    & mvn -q -f pom.xml clean *> (Join-Path ([IO.Path]::GetTempPath()) 'bcm-p1-clean.log')
-    $cleanExit=$LASTEXITCODE
-    Pop-Location
-    $ErrorActionPreference='Stop'
-    if ($cleanExit -ne 0) { throw 'P1 clean failed; inspect bcm-p1-clean.log in TEMP' }
-}
-New-Item -ItemType Directory -Force backend/target | Out-Null
 $mavenArgs=@('-q','-f','pom.xml','-DforkCount=0')
 if ($Tests) { $mavenArgs += "-Dtest=$Tests" }
 # Acceptance has a separately enforced database URL; run it with its own fixture script.
 else { $mavenArgs += '-Dtest=!com.bcm.acceptance.*Test' }
+# An existing checkout may contain classes for deleted tests. Keep the log outside Maven's clean directory.
+if (-not $Tests -and (Test-Path -LiteralPath backend/target)) { $mavenArgs += 'clean' }
+$mavenLog = [IO.Path]::GetTempFileName()
 $ErrorActionPreference='Continue'
 Push-Location backend
-& mvn @mavenArgs verify *> target/p1-verify.log
+& mvn @mavenArgs verify *> $mavenLog
 $mavenExit=$LASTEXITCODE
 Pop-Location
 $ErrorActionPreference='Stop'
-if ($mavenExit -ne 0) { throw 'P1 verification failed; see backend/target/p1-verify.log' }
+New-Item -ItemType Directory -Force backend/target | Out-Null
+Move-Item -LiteralPath $mavenLog -Destination backend/target/p1-verify.log -Force
+if ($mavenExit -ne 0) {
+    if (-not (Get-ChildItem backend/target/surefire-reports -Filter 'TEST-*.xml' -ErrorAction SilentlyContinue)) {
+        Select-String -LiteralPath backend/target/p1-verify.log -Pattern '^\[ERROR\]' |
+            Select-Object -First 8 -ExpandProperty Line
+    }
+    throw 'P1 verification failed; see backend/target/p1-verify.log'
+}
 for ($run=1; $run -le $ConcurrencyRuns; $run++) {
     $ErrorActionPreference='Continue'
     Push-Location backend

@@ -68,6 +68,11 @@ BEGIN
        OR EXISTS(SELECT 1 FROM invoices WHERE status='DRAFT' AND payment_method IS NOT NULL) THEN
         RAISE EXCEPTION 'Checkout BCM hold/draft is invalid';
     END IF;
+    IF (SELECT count(*) FROM payment_transactions p JOIN bookings b ON b.id = p.booking_id
+        WHERE b.status = 'PENDING' AND p.payment_method = 'VNPAY' AND p.status = 'PENDING'
+          AND p.transaction_id IS NULL AND p.transaction_date IS NULL AND p.amount = b.final_amount) <> 1 THEN
+        RAISE EXCEPTION 'Pending VNPay fixture must match its held booking';
+    END IF;
     RAISE NOTICE 'BCM counts, calendar coverage, snapshots, inventory, receipts and audits verified';
 END $verify$;
 ROLLBACK;
