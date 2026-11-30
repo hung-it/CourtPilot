@@ -11,6 +11,7 @@ permissions:
 
 env:
   TZ: Asia/Ho_Chi_Minh
+  MAVEN_ARGS: "--settings ${{ github.workspace }}/scripts/ci/maven-settings.xml --strict-checksums"
 
 concurrency:
   group: "${{ github.workflow }}-${{ github.ref }}"
@@ -28,7 +29,10 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-          cache-dependency-path: backend/pom.xml
+          cache-dependency-path: |
+            backend/pom.xml
+            scripts/ci/maven-settings.xml
+            scripts/verify-p1.ps1
       - name: Run regression on disposable PostgreSQL
         shell: pwsh
         run: ./scripts/verify-p1.ps1
@@ -58,7 +62,10 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-          cache-dependency-path: backend/pom.xml
+          cache-dependency-path: |
+            backend/pom.xml
+            scripts/ci/maven-settings.xml
+            scripts/verify-p1-acceptance.ps1
       - name: Run acceptance on a separate PostgreSQL
         shell: pwsh
         run: ./scripts/verify-p1-acceptance.ps1

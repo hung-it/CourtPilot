@@ -1,5 +1,6 @@
 -- Read-only assertions for a FRESH BCM database, never for an operational DB.
 BEGIN READ ONLY;
+SET LOCAL timezone = 'Asia/Ho_Chi_Minh';
 DO $verify$
 BEGIN
     IF (SELECT count(*) FROM users)<>14 OR (SELECT count(*) FROM user_roles)<>14
@@ -25,8 +26,9 @@ BEGIN
        OR (SELECT count(*) FROM promotions WHERE code LIKE 'KM-OFF-%' AND NOT is_active)<>3 THEN
         RAISE EXCEPTION 'BCM dataset counts do not match';
     END IF;
-    IF (SELECT count(DISTINCT date_trunc('month',created_at)) FROM invoices)<>12 THEN
-        RAISE EXCEPTION 'Expected invoices across twelve calendar months';
+    IF (SELECT count(DISTINCT date_trunc('month',created_at)) FROM invoices
+        WHERE status='PAID' AND payment_method='CASH')<>12 THEN
+        RAISE EXCEPTION 'Expected historical cash invoices across twelve calendar months';
     END IF;
     IF EXISTS(SELECT 1 FROM invoices i WHERE i.product_fee<>(SELECT sum(d.quantity*d.unit_price) FROM invoice_details d WHERE d.invoice_id=i.id)
         OR i.total_amount<>i.court_fee+i.product_fee-i.discount_amount
