@@ -39,6 +39,15 @@ Compose tự nạp theo thứ tự dưới đây khi PostgreSQL volume còn tr�
 6. `demo-seed.sql`.
 7. `upgrades/email-identity-upgrade.sql`.
 
+[Migration manifest](migration-manifest.json) ghi thứ tự mount, loại baseline,
+upgrade và demo. CI đối chiếu manifest với Compose. Các runner PostgreSQL
+dùng phần upgrade trong cùng manifest. Baseline dành cho DB mới. Với DB có
+dữ liệu, kiểm kê schema và áp dụng các bước còn thiếu sau khi thử trên bản
+copy. `branch-status-upgrade.sql` và `drop-payment-reference-upgrade.sql` là
+các bước legacy có điều kiện. `legacy-bank-transfer-upgrade.sql` là bước
+kiểm tra tương thích. Các seed tùy chọn và script cleanup cần được chọn
+riêng.
+
 Tên đích trong `/docker-entrypoint-initdb.d` được giữ nguyên để tương thích cách
 chạy psql và tài liệu demo. Chỉ đường dẫn source trên host thay đổi. Hibernate
 vẫn dùng `ddl-auto: validate`, SQL init của Spring vẫn `never`.
@@ -78,9 +87,13 @@ giữ quy trình backup trước upgrade và đã dùng đường dẫn thư m�
 riêng, kiểm tra hai lần nạp đồng thời, tổng tiền, tồn kho và không ghi đè khi chạy lại.
 Các test Java đọc SQL và các script khởi động/acceptance cũng đã cập nhật đường dẫn.
 
-Lịch sử nâng cấp và sao lưu được giữ tại
-[database-history.md](README.md); đường dẫn cũ trong bản lưu đó
-là thông tin lịch sử, không phải hướng dẫn bootstrap hiện tại.
+Chạy `python scripts/ci/db-lifecycle.py` từ checkout CourtPilot. Drill tạo
+fixture đầy đủ trước bước chuẩn hóa email, sao lưu `pg_dump -Fc`, nâng cấp
+bản copy và thử chạy lại bước identity. Drill kiểm tra rollback bằng cách
+restore backup trước nâng cấp sang DB riêng, rồi kiểm tra collision được
+từ chối atomically. Bản backup sau nâng cấp cũng được restore và chạy smoke
+API cùng bản nâng cấp và DB mới. Log chỉ chứa kết quả tổng hợp trên dữ liệu
+tổng hợp.
 
 ## Identity upgrades and local manual DB
 

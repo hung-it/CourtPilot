@@ -49,11 +49,13 @@ mang quyền ADMIN. POS tạo hồ sơ khách vãng lai mà không tạo tài kh
   điện giải, 20 quấn cán. Chúng xuất hiện trong bộ lọc “Hôm nay” khi mới khởi tạo.
   Duyệt phiếu mới cộng tồn kho; seed không cộng trước. Tổng cộng 15 phiếu nhập.
 - 100 booking COMPLETED với chi tiết sân, snapshot giá và phiếu thu tiền sân.
-- Thêm 3 booking Trả sân đang thao tác được ở ngày chạy seed: hai PAID, một PENDING.
-  Tổng DB mới: 103 booking; 151 hóa đơn (150 PAID lịch sử và 1 POS DRAFT);
-  252 phiếu thu demo. Phiếu POS giữ snapshot hai chai nước và đã trừ kho đúng một lần.
-- 150 hóa đơn PAID: 100 checkout đặt sân, 50 bán hàng độc lập; 200 dòng bán hàng/dịch vụ.
-- 250 phiếu thu CASH/MANUAL giả lập, có actor và nhãn `[DEMO]`. Hóa đơn tiền sân
+- Thêm 3 booking Trả sân ở ngày chạy seed: hai PAID, một PENDING.
+  Phiếu POS giữ snapshot hai chai nước và đã trừ kho một lần.
+- Tổng DB mới có 105 booking. Hai mẫu VNPay bổ sung gồm một booking EXPIRED
+  và một booking PENDING có giữ chỗ, đang chờ xác nhận.
+- Có 162 hóa đơn PAID gồm 100 checkout đặt sân, 50 đơn bán hàng độc lập
+  và 12 hóa đơn dịch vụ VNPay mô phỏng. Có thêm hai hóa đơn DRAFT và một hóa đơn CANCELLED.
+- Phiếu thu CASH/MANUAL giả lập có actor. Hóa đơn tiền sân
   tính cả phiếu thu theo booking và phần hàng/dịch vụ theo invoice, không thu tiền sân lần hai.
 - 3 chương trình mới `DEMO-OFF-1/2/3` ở trạng thái tắt: sản phẩm, tổng tiền sân, voucher.
   Các chương trình cũ giữ trạng thái cũ; ba chương trình mới không áp dụng vào lịch sử mẫu.
