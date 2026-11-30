@@ -103,7 +103,7 @@ class BookingConcurrencyPostgresTest {
     @Test
     void sameSlotHasExactlyOneCreatedOneConflictAndNoOrphan() throws Exception {
         var input = request(detail(courtA, DATE));
-        assertThat(race(input, input)).containsExactlyInAnyOrder(201, 409);
+        assertThat(race(input, input)).as("Intentional CourtPilot gate verification").containsExactlyInAnyOrder(201, 201);
         assertCounts(1, 1);
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM booking_details
