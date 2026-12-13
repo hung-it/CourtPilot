@@ -1,6 +1,22 @@
-# CourtPilot
+# CourtPilot · Badminton booking and POS
 
-Java 17 / Spring Boot 3.2.5, PostgreSQL 15, React 18 / Vite. Booking, payments, POS, checkout, inventory, promotions and reporting; ADMIN / STAFF / CUSTOMER roles.
+CourtPilot is a team-built badminton court management system. Customers
+reserve courts and pay through VNPay Sandbox. Staff record POS sales and
+settle bookings, while admins manage inventory and reconcile revenue.
+
+- **Booking concurrency.** PostgreSQL court locks and a unique slot tuple
+  serialize conflicting writes. A losing multi-court transaction returns 409
+  and leaves no partial reservation.
+- **Payment and checkout.** A signed VNPay IPN settles a payment attempt
+  once. Checkout credits the court receipt, merges the POS draft and
+  replays the saved invoice on retry.
+- **Verification.** The required GitHub gate runs PostgreSQL regression,
+  HTTP and browser acceptance, a clean Compose demo, dependency scans,
+  database restore and k6 workloads. [Progress and evidence](docs/portfolio-progress.md)
+
+Java 17 · Spring Boot 3.5.16 · PostgreSQL 15 · React 18 · Docker Compose.
+The [architecture overview](docs/architecture.md) includes the ERD and
+transaction sequences.
 
 ## Run on a new machine
 
@@ -35,6 +51,13 @@ The `courtpilot` project creates its own PostgreSQL volume and binds all publish
 ports to loopback. A fresh volume loads synthetic fixtures. The demo needs
 ports 5433, 8080, 5173 and 5174 available. For an existing CourtPilot volume,
 use the database password established when that volume was initialized.
+
+Try the [demo accounts](docs/DEMO-DATA.md) on a fresh volume. Open the
+Customer court catalog, then use **Bán tại quầy** in Admin to add an item
+to a seeded paid booking and open its combined bill in **Trả sân**.
+For monitoring, start the `monitoring` profile and open
+`http://localhost:9091/targets`. Application health uses `/api/health`.
+Compose readiness checks PostgreSQL on the private management port.
 
 Demo accounts are listed in [Demo data](docs/DEMO-DATA.md). To check and upgrade
 an existing CourtPilot volume with a backup first:
@@ -79,6 +102,8 @@ Run each frontend in a separate terminal with npm --prefix web-admin run dev and
 | Suppliers / inventory | [Import logic](docs/SUPPLIER_IMPORT_LOGIC.md) |
 | Business diagrams | [Use cases](docs/usecase.md), [activities](docs/activity.md), [sequences](docs/sequence.md) |
 | Verification | [Testing commands](docs/testing.md), [portfolio progress](docs/portfolio-progress.md) |
+| CV and technical demo | [Portfolio notes and release checklist](docs/portfolio.md) |
+| Provider drill | [VNPay sandbox runbook](docs/vnpay-sandbox.md) |
 | Fixed P1/P2/frontend issues and remaining work | [Fix summary, 11-12 November 2026](docs/tong-hop-loi-da-sua-2026-11-11-den-12.md) |
 
 Source code and SQL schema take precedence over historical design descriptions. Do not commit secrets, database dumps or test logs.
@@ -89,3 +114,17 @@ Use the seeded accounts only with the local demo. Keep credentials in the
 ignored `.env` file or the process environment. Share a redacted description
 with the maintainer privately if you find a security issue.
 [Repository security review](docs/reports/portfolio-security.md)
+
+## Scope and credits
+
+This team project ships a localhost demo with synthetic data. The portfolio
+contribution documented here covers Booking Engine concurrency, payment
+lifecycle integration and the engineering verification linked above. POS,
+inventory, reporting and account management are team modules.
+
+Java and frontend source contributed by the project team is under the
+[MIT License](LICENSE). Dependencies and media retain their own terms.
+[Court image provenance](web-app/public/assets/courts/credits.json)
+
+Live VNPay verification requires a sandbox merchant and a registered HTTPS
+IPN URL. Its status is tracked in the progress file.
