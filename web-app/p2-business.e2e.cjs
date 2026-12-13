@@ -73,7 +73,7 @@ for(const url of [web,admin])assert.equal(new URL(url).hostname,'127.0.0.1');
   await desk.route('**/api/**',route=>{
    const req=route.request(),path=new URL(req.url()).pathname;let data=[];
    if(path==='/api/admin/courts')data=[court];
-   if(path==='/api/public/branches')data=[{id:'branch-p2',name:'P2 Branch',district:'District',address:'Address'}];
+   if(path==='/api/public/branches'||path==='/api/admin/branches')data=[{id:'branch-p2',name:'P2 Branch',district:'District',address:'Address'}];
    if(path==='/api/admin/courts/court-p2'){saved=req.postDataJSON();Object.assign(court,saved);data=court;}
    return route.fulfill({json:{success:true,data}});
   });
@@ -81,14 +81,14 @@ for(const url of [web,admin])assert.equal(new URL(url).hostname,'127.0.0.1');
   await desk.getByRole('row').filter({hasText:'P2 Branch'}).getByRole('button',{name:'Xem sân',exact:true}).click();
   await expect(desk.getByRole('cell',{name:'Sàn gỗ',exact:true})).toBeVisible();
   await desk.getByRole('button',{name:'Sửa',exact:true}).click();
-  const dialog=desk.getByRole('dialog');
-  await expect(dialog.getByLabel('Loại sân',{exact:true})).toHaveValue('WOODEN_FLOOR');
-  await dialog.getByLabel('Tên sân',{exact:true}).fill('Renamed court');
-  const price=dialog.getByLabel('Giá gốc (VNĐ / khung giờ)',{exact:true});
+  const editor=desk.getByRole('region',{name:/Chỉnh sửa/});
+  await expect(editor.getByLabel('Loại sân',{exact:true})).toHaveValue('WOODEN_FLOOR');
+  await editor.getByLabel('Tên sân',{exact:true}).fill('Renamed court');
+  const price=editor.getByLabel('Giá gốc (VNĐ / khung giờ)',{exact:true});
   await price.fill('0');assert.equal(await price.evaluate(e=>e.checkValidity()),false);
   await price.fill('120000');
-  await dialog.getByRole('button',{name:'Lưu thay đổi',exact:true}).click();
-  await expect(dialog).toHaveCount(0);assert.equal(saved.type,'WOODEN_FLOOR');assert.equal(Number(saved.basePrice),120000);
+  await editor.getByRole('button',{name:'Lưu thay đổi',exact:true}).click();
+  await expect(editor).toHaveCount(0);assert.equal(saved.type,'WOODEN_FLOOR');assert.equal(Number(saved.basePrice),120000);
   assert.deepEqual(errors,[]);
   console.log('PASS: discounted history and breakdown, legacy password submission, UTF-8 limits in registration and change password, wooden court retained, zero court price rejected, no page errors');
  }finally{await browser.close();}

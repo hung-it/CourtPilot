@@ -51,6 +51,7 @@ public class CorsConfig {
         config.setExposedHeaders(Arrays.asList(
                 "Authorization",
                 "Content-Type",
+                "X-Request-ID",
                 "X-Total-Count"  // Cho pagination
         ));
 

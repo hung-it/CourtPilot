@@ -1,5 +1,6 @@
 -- Read-only assertions for a FRESH BCM database, never for an operational DB.
 BEGIN READ ONLY;
+SET LOCAL timezone = 'Asia/Ho_Chi_Minh';
 DO $verify$
 BEGIN
     IF (SELECT count(*) FROM users)<>14 OR (SELECT count(*) FROM user_roles)<>14
@@ -16,15 +17,18 @@ BEGIN
        OR (SELECT count(*) FROM import_orders)<>15
        OR (SELECT count(*) FROM bookings WHERE status='COMPLETED')<>100
        OR (SELECT count(*) FROM bookings WHERE status='PAID')<>2
-       OR (SELECT count(*) FROM bookings WHERE status='PENDING')<>1
-       OR (SELECT count(*) FROM bookings)<>103
+       OR (SELECT count(*) FROM bookings WHERE status='PENDING')<>2
+       OR (SELECT count(*) FROM bookings WHERE status='EXPIRED')<>1
+       OR (SELECT count(*) FROM bookings)<>105
        OR (SELECT count(*) FROM invoices WHERE status='PAID')<>162
-       OR (SELECT count(*) FROM invoices WHERE status='DRAFT')<>1
+       OR (SELECT count(*) FROM invoices WHERE status='DRAFT')<>2
+       OR (SELECT count(*) FROM invoices WHERE status='CANCELLED')<>1
        OR (SELECT count(*) FROM promotions WHERE code LIKE 'KM-OFF-%' AND NOT is_active)<>3 THEN
         RAISE EXCEPTION 'BCM dataset counts do not match';
     END IF;
-    IF (SELECT count(DISTINCT date_trunc('month',created_at)) FROM invoices)<>12 THEN
-        RAISE EXCEPTION 'Expected invoices across twelve calendar months';
+    IF (SELECT count(DISTINCT date_trunc('month',created_at)) FROM invoices
+        WHERE status='PAID' AND payment_method='CASH')<>12 THEN
+        RAISE EXCEPTION 'Expected historical cash invoices across twelve calendar months';
     END IF;
     IF EXISTS(SELECT 1 FROM invoices i WHERE i.product_fee<>(SELECT sum(d.quantity*d.unit_price) FROM invoice_details d WHERE d.invoice_id=i.id)
         OR i.total_amount<>i.court_fee+i.product_fee-i.discount_amount
@@ -32,7 +36,8 @@ BEGIN
             AND (p.invoice_id=i.id OR p.booking_id=i.booking_id)))) THEN
         RAISE EXCEPTION 'Invoice lines/totals/receipts do not reconcile';
     END IF;
-    IF EXISTS(SELECT 1 FROM bookings b WHERE b.court_fee<>(SELECT sum(d.price) FROM booking_details d WHERE d.booking_id=b.id)
+    IF EXISTS(SELECT 1 FROM bookings b WHERE
+        (b.status<>'EXPIRED' AND b.court_fee IS DISTINCT FROM (SELECT sum(d.price) FROM booking_details d WHERE d.booking_id=b.id))
         OR (b.status IN ('PAID','COMPLETED') AND b.final_amount<>coalesce((SELECT sum(p.amount) FROM payment_transactions p WHERE p.booking_id=b.id AND p.status='SUCCESS'),0))) THEN
         RAISE EXCEPTION 'Court fee snapshot or booking receipt mismatch';
     END IF;
@@ -64,6 +69,11 @@ BEGIN
     IF EXISTS(SELECT 1 FROM bookings WHERE status='PENDING' AND expires_at<=localtimestamp)
        OR EXISTS(SELECT 1 FROM invoices WHERE status='DRAFT' AND payment_method IS NOT NULL) THEN
         RAISE EXCEPTION 'Checkout BCM hold/draft is invalid';
+    END IF;
+    IF (SELECT count(*) FROM payment_transactions p JOIN bookings b ON b.id = p.booking_id
+        WHERE b.status = 'PENDING' AND p.payment_method = 'VNPAY' AND p.status = 'PENDING'
+          AND p.transaction_id IS NULL AND p.transaction_date IS NULL AND p.amount = b.final_amount) <> 1 THEN
+        RAISE EXCEPTION 'Pending VNPay fixture must match its held booking';
     END IF;
     RAISE NOTICE 'BCM counts, calendar coverage, snapshots, inventory, receipts and audits verified';
 END $verify$;

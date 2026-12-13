@@ -1,0 +1,4 @@
+# Public fixture JWT keys at the original baseline. Match exact findings only.
+6de2a58a19cd752ee98ba1617a9d14f951c05d21:backend/src/test/java/com/bcm/util/JwtUtilTest.java:generic-api-key:32
+6de2a58a19cd752ee98ba1617a9d14f951c05d21:backend/src/test/java/com/bcm/security/JwtAuthenticationFilterTest.java:generic-api-key:29
+6de2a58a19cd752ee98ba1617a9d14f951c05d21:backend/src/test/resources/application.properties:generic-api-key:9

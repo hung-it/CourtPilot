@@ -4,8 +4,10 @@ import com.bcm.dto.request.PosSaleRequest;
 import com.bcm.dto.response.ApiResponse;
 import com.bcm.entity.Invoice;
 import com.bcm.service.PosService;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,12 +25,14 @@ import java.util.Map;
 @RestController
 @RequestMapping("/pos")
 @RequiredArgsConstructor
+@Slf4j
 @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
 public class PosController {
 
     private final com.bcm.service.CourtPromotionService promotionPrograms;
     @GetMapping("/promotion-programs") public ApiResponse<?> promotionPrograms(){return ApiResponse.success(promotionPrograms.programs(true));}
     private final PosService posService;
+    private final MeterRegistry metrics;
     private final com.bcm.service.PosDraftService drafts;
     private final com.bcm.service.ProductPriceService productPrices;
     private final com.bcm.repository.CustomerRepository customerRepository;
@@ -84,10 +88,18 @@ public class PosController {
     }
 
     @PostMapping("/sales")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", useReturnTypeSchema = true,
+            description = "POS sale or replay. STAFF and ADMIN.")
     @io.swagger.v3.oas.annotations.Operation(summary="Lưu đơn POS",description="idempotencyKey UUID bắt buộc cho /sales; retry giữ nguyên key/body. Bán lẻ yêu cầu paymentConfirmed=true và CASH/VNPAY thủ công; reference tùy chọn. Gắn Booking chỉ tạo DRAFT, payment_method NULL, trừ kho ngay; hủy nháp hoàn kho một lần. staffId không quyết định actor. promotionCode tùy chọn là mã khuyến mãi PRODUCT. Khi nhập mã, kiểm tra tổng số lượng giỏ và hiệu lực; áp tỷ lệ cho các mặt hàng trong đơn, không cần mặt hàng gốc. Chọn ưu đãi tốt nhất mỗi dòng, không cộng dồn và không thay đổi tiền sân. Kiểm tra lại khi lưu.")
     public ResponseEntity<ApiResponse<Invoice>> sell(@Valid @RequestBody PosSaleRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success("Bán hàng thành công", posService.sell(request)));
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(ApiResponse.success("Bán hàng thành công", posService.sell(request)));
+        } catch (PosService.InsufficientStockException ex) {
+            metrics.counter("courtpilot.pos.stock.conflicts").increment();
+            log.info("pos.stock_conflict");
+            throw ex;
+        }
     }
 
     @PostMapping("/quote")

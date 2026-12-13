@@ -19,7 +19,6 @@ import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor;
-import org.springframework.scheduling.support.ScheduledMethodRunnable;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -69,8 +68,8 @@ class BookingExpirationPostgresTest {
     }
 
     @MockBean(name = "bookingExpirationClock") private Clock clock;
-    @Autowired private BookingExpirationService expiration;
     @Autowired private BookingExpirationJob job;
+    @Autowired private BookingExpirationService expiration;
     @Autowired private AvailabilityService availability;
     @Autowired private ScheduledAnnotationBeanPostProcessor scheduling;
     @Autowired private PlatformTransactionManager transactionManager;
@@ -267,18 +266,17 @@ class BookingExpirationPostgresTest {
         UUID first = seed(BookingStatus.PENDING, NOW.minusSeconds(1), 1);
         UUID second = seed(BookingStatus.PENDING, NOW, 2);
         assertThat(AopUtils.isAopProxy(expiration)).isTrue();
-        assertThat(scheduling.getScheduledTasks()).anySatisfy(task -> {
-            assertThat(task.getTask().getRunnable()).isInstanceOf(ScheduledMethodRunnable.class);
-            var runnable = (ScheduledMethodRunnable) task.getTask().getRunnable();
-            assertThat(runnable.getTarget()).isSameAs(job);
-            assertThat(runnable.getMethod().getName()).isEqualTo("expireDueBookings");
-        });
-        // Invoke the registered job directly; PT24H initial delay avoids timing-dependent assertions.
-        job.expireDueBookings();
-        assertState(first, BookingStatus.EXPIRED, 0);
-        assertState(second, BookingStatus.EXPIRED, 0);
-        job.expireDueBookings();
-        assertThat(expiration.findCandidates()).isEmpty();
+        assertThat(scheduling.getScheduledTasks())
+                .filteredOn(task -> task.getTask().toString().equals(BookingExpirationJob.class.getName() + ".expireDueBookings"))
+                .singleElement().satisfies(task -> {
+                    // Invoke the registered runnable without waiting for its PT24H initial delay.
+                    var runnable = task.getTask().getRunnable();
+                    runnable.run();
+                    assertState(first, BookingStatus.EXPIRED, 0);
+                    assertState(second, BookingStatus.EXPIRED, 0);
+                    runnable.run();
+                    assertThat(expiration.findCandidates()).isEmpty();
+                });
     }
 
     private UUID seed(BookingStatus state, LocalDateTime deadline, int count) {

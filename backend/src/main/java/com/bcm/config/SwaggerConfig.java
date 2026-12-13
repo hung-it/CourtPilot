@@ -4,7 +4,6 @@ import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
-import io.swagger.v3.oas.models.info.License;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
@@ -36,7 +35,7 @@ public class SwaggerConfig {
         return new OpenAPI()
                 // API Information
                 .info(new Info()
-                        .title("Badminton Court Management API")
+                        .title("CourtPilot API")
                         .version("1.0.0")
                         .description("REST API for Badminton Court Booking and POS System\n\n" +
                                 "Features:\n" +
@@ -47,20 +46,13 @@ public class SwaggerConfig {
                                 "- Payment Integration (VNPay Sandbox)")
                         .contact(new Contact()
                                 .name("BCM Development Team")
-                                .email("support@bcm.com")
-                                .url("https://github.com/your-repo"))
-                        .license(new License()
-                                .name("MIT License")
-                                .url("https://opensource.org/licenses/MIT")))
+                                .url("https://github.com/hung-it/CourtPilot")))
 
                 // Server Configuration
                 .servers(List.of(
                         new Server()
-                                .url("http://localhost:8080/api")
-                                .description("Local Development Server"),
-                        new Server()
-                                .url("https://api.bcm.com")
-                                .description("Production Server (TODO)")
+                                .url("/api")
+                                .description("CourtPilot API through the current host")
                 ))
 
                 // Security Configuration - JWT Bearer Token

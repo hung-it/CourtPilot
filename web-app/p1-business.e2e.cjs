@@ -25,7 +25,7 @@ const user={id:'user-p1',fullName:'P1 Browser',roles:['CUSTOMER']};
   await page.route('**/api/**',async route=>{
    const request=route.request(),url=new URL(request.url()),path=url.pathname.replace(/^\/api/,'');
    const send=data=>route.fulfill({json:{success:true,data}});
-   if(failAuth&&(path.startsWith('/bookings')||path==='/auth/refresh')){
+   if(failAuth&&new URL(request.frame().url()).pathname==='/my-bookings'&&(path.startsWith('/bookings')||path==='/auth/refresh')){
     if(path==='/auth/refresh')refreshCalls++;
     return route.fulfill({status:401,json:{success:false,message:'Authentication failed'}});
    }

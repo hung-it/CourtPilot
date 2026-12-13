@@ -11,6 +11,7 @@ const productId='22222222-2222-4222-8222-222222222222';
  await page.route("https://fonts.googleapis.com/**",r=>r.fulfill({body:"",contentType:"text/css"}));
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const sales=[];const checkouts=[];
+ let savedBillReads=0;
  const preview={bookingId,court_fee:200000,product_fee:20000,courtDiscount:0,productDiscount:0,total_amount:220000,paidCourtAmount:200000,amountDue:20000,checkoutEligible:true,latestEndAt:'2026-10-30T11:00:00'};
  await page.route('**/api/**',async route=>{
   const req=route.request(),path=new URL(req.url()).pathname;
@@ -20,6 +21,10 @@ const productId='22222222-2222-4222-8222-222222222222';
    {id:'44444444-4444-4444-8444-444444444444',fullName:'Hồ sơ vãng lai cũ',phone:'0933557799',kind:'WALK_IN'}
   ];
   if(path==='/api/pos/drafts')data={content:[],page:0,totalPages:0,totalElements:0};
+  if(path==='/api/checkout/active-bookings'&&!checkouts.length){
+   await new Promise(resolve=>setTimeout(resolve,300));
+   data=[{bookingId,shortId:bookingId.slice(0,8),status:'PAID',customerName:'Checkout fixture',courtFee:200000,finalAmount:200000}];
+  }
   if(path==='/api/pos/products')data=[{id:productId,name:'Nước kiểm thử',type:'GOODS',price:10000,stockQuantity:10,unit:'chai'}];
   if(path==='/api/pos/quote'){
    const body=req.postDataJSON();
@@ -32,6 +37,9 @@ const productId='22222222-2222-4222-8222-222222222222';
   }
   if(path==='/api/checkout/'+bookingId){
    data=sales.some(s=>s.bookingId)?{...preview,product_fee:30000,total_amount:230000,amountDue:30000}:preview;
+   if(req.method()==='GET'&&sales.length&&++savedBillReads===1){
+    return route.fulfill({status:503,json:{success:false,message:'Bill fixture unavailable'}});
+   }
    if(req.method()==='POST'){
     checkouts.push(req.postDataJSON());
     data={...data,invoiceId:'combined-invoice'};
@@ -54,7 +62,12 @@ const productId='22222222-2222-4222-8222-222222222222';
  assert.equal(await page.getByText('Tổng bill dự kiến:',{exact:true}).count(),0);
  assert.equal(await page.getByText('Tiền sân đã thanh toán:',{exact:true}).count(),0);
  await add.click();
- await page.getByText('TỔNG BILL SAU GIẢM:',{exact:true}).waitFor();
+ const bill=page.getByRole('region',{name:'Chi tiết thanh toán trả sân'});
+ await bill.getByRole('alert').filter({hasText:'Bill fixture unavailable'}).waitFor({timeout:10000});
+ await bill.getByRole('button',{name:'Tải lại bill',exact:true}).click();
+ await bill.getByText('TỔNG BILL SAU GIẢM:',{exact:true}).waitFor({timeout:10000});
+ assert.equal(sales.length,1);
+ assert.equal(savedBillReads,2);
  assert.equal(sales[0].bookingId,bookingId);assert.equal(sales[0].customerPhone,null);
  assert.equal(sales[0].courtFee,0);
  assert.match(await page.locator('.invoice-paper .total-line').innerText(),/230\.000/);
@@ -66,7 +79,7 @@ const productId='22222222-2222-4222-8222-222222222222';
  await confirm.click();
  await page.getByText(/Kết toán thành công! Hóa đơn combined-invoice/).waitFor();
  assert.equal(checkouts[0].paymentConfirmed,true);assert.equal(checkouts[0].expectedAmountDue,30000);assert.equal(checkouts[0].paymentMethod,'CASH');
- assert.equal(await page.getByRole('dialog').count(),0);
+ assert.equal(await bill.count(),0);
  await page.getByRole('button',{name:'Bán tại quầy',exact:true}).click();
  await page.getByLabel('Khách vãng lai',{exact:true}).check();
  assert.equal(await page.getByText('Thu tiền hàng ngay, hóa đơn không kèm tiền sân.',{exact:true}).count(),0);
@@ -80,7 +93,10 @@ const productId='22222222-2222-4222-8222-222222222222';
  const cash=page.getByRole('button',{name:'✓ Thu tiền hàng (CASH)',exact:true});
  await cash.waitFor();
  assert.equal(await cash.isDisabled(),true);
- for(const invalid of ['', 'abc', '00000000', '123', '1234567890123456']){await page.getByLabel('Số điện thoại khách hàng',{exact:true}).fill(invalid);await page.getByRole('checkbox').check();assert(await cash.isDisabled());}
+ for(const invalid of ['', 'abc', '00000000', '123', '1234567890123456']){
+  await page.getByLabel('Số điện thoại khách hàng',{exact:true}).fill(invalid);
+  assert(await cash.isDisabled());
+ }
  await page.getByLabel('Số điện thoại khách hàng',{exact:true}).fill('0912 345 678');
  await page.getByRole('checkbox').check();
  await page.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>b.textContent==='✓ Thu tiền hàng (CASH)'&&!b.disabled));
@@ -102,7 +118,7 @@ const productId='22222222-2222-4222-8222-222222222222';
  const buyer=page.getByLabel('Hồ sơ khách hàng',{exact:true});await buyer.waitFor();
  assert.equal(await buyer.locator('option').count(),3);
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'duplicate buyer selector overflows mobile viewport');
- await page.getByRole('checkbox').check();assert(await pay.isDisabled());
+ assert(await pay.isDisabled());
  await buyer.selectOption('33333333-3333-4333-8333-333333333333');
  await page.waitForFunction(()=>!document.querySelector('.pos-receipt-confirm input').checked);
  await page.getByRole('checkbox').check();await pay.click();

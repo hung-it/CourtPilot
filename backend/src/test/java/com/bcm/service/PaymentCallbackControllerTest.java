@@ -2,6 +2,7 @@ package com.bcm.service;
 
 import com.bcm.controller.PaymentCallbackController;
 import com.bcm.controller.VnPayReturnController;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -22,12 +23,14 @@ class PaymentCallbackControllerTest {
     private final com.bcm.config.BookingPaymentConfig config = config();
     private final PaymentCallbackTransactionService transactions = mock(PaymentCallbackTransactionService.class);
     private final VnPayIpnVerifier verifier = new VnPayIpnVerifier(config, Clock.system(ZoneOffset.UTC));
+    private final SimpleMeterRegistry metrics = new SimpleMeterRegistry();
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         var service = new PaymentCallbackService(verifier, transactions);
-        mvc = MockMvcBuilders.standaloneSetup(new PaymentCallbackController(service), new VnPayReturnController(verifier)).build();
+        mvc = MockMvcBuilders.standaloneSetup(new PaymentCallbackController(service, metrics),
+                new VnPayReturnController(verifier)).build();
         when(transactions.resolve(any())).thenReturn(new PaymentCallbackTransactionService.Resolution(ATTEMPT, null));
         when(transactions.settle(any(), any())).thenReturn(SUCCESS);
     }
@@ -43,6 +46,8 @@ class PaymentCallbackControllerTest {
         vnpay(ATTEMPT, config).forEach(request::param);
         mvc.perform(request).andExpect(status().isOk())
                 .andExpect(content().json("{\"RspCode\":\"" + code + "\",\"Message\":\"" + message + "\"}", true));
+        org.assertj.core.api.Assertions.assertThat(metrics.get("courtpilot.payment.ipn")
+                .tag("rsp_code", code).counter().count()).isEqualTo(1);
     }
 
     @Test

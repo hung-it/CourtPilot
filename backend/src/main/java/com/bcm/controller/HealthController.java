@@ -31,7 +31,6 @@ public class HealthController {
         healthInfo.put("timestamp", LocalDateTime.now());
         healthInfo.put("service", "Badminton Court Management API");
         healthInfo.put("version", "1.0.0");
-        healthInfo.put("database", "PostgreSQL - Connected");
 
         return ApiResponse.success("System is healthy", healthInfo);
     }

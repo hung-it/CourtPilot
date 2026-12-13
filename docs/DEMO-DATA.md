@@ -5,11 +5,10 @@
 
 ## Chạy trên máy mới
 
-Cài Docker Desktop với Linux containers, mở Docker Engine, clone code và tại thư mục gốc chạy:
+Cài Docker Desktop với Linux containers, clone CourtPilot và tạo `.env` theo
+[README](../README.md). Tại thư mục gốc chạy:
 
 ```sh
-git clone --branch dataseed --single-branch https://github.com/hung-it/Badminton_Court_Management.git
-cd Badminton_Court_Management
 docker compose up -d --build
 ```
 
@@ -20,10 +19,10 @@ docker compose up -d --build
 
 Không cần cài Java, Node, Maven hoặc PostgreSQL trên máy host. Các cổng trên phải
 đang trống. Thứ tự init DB: migration → booking-ux upgrade → branches seed →
-product-promotions upgrade → court-promotions upgrade → demo seed. Backend chờ
+product-promotions upgrade → court-promotions upgrade → demo seed → email-identity upgrade. Backend chờ
 PostgreSQL hoàn tất init; hai web được build tĩnh và phục vụ bằng Nginx, proxy `/api`
 đến backend trong mạng Docker. Các biến VNPay trong `.env.example` là tùy chọn;
-seed demo không gọi gateway, không cần secret. Chạy VNPay thật/sandbox cần cấu hình riêng.
+seed demo không gọi gateway và không cần credential VNPay. Chạy VNPay sandbox cần cấu hình riêng.
 
 ## Tài khoản
 
@@ -31,13 +30,12 @@ Mật khẩu demo chung: **`Demo@123`**, lưu BCrypt trong SQL.
 
 | Vai trò | Email | Số lượng |
 | --- | --- | --- |
-| ADMIN | `admin.demo@bcm.test` | 1 |
-| STAFF | `staff1.demo@bcm.test` … `staff4.demo@bcm.test` | 4 |
-| CUSTOMER | `customer1.demo@bcm.test` … `customer9.demo@bcm.test` | 9 |
-| CUSTOMER vãng lai | `guest@bcm.com` | 1 |
+| ADMIN | `admin@bcm.test` | 1 |
+| STAFF | `staff1@bcm.test` … `staff4@bcm.test` | 4 |
+| CUSTOMER | `customer1@bcm.test` … `customer9@bcm.test` | 9 |
 
-Tổng 15 tài khoản. ADMIN có thêm profile Staff để ghi nhận người thao tác, nhưng chỉ
-mang quyền ADMIN; bốn nhân viên mang quyền STAFF. Guest nằm trong mười khách hàng.
+Tổng 14 tài khoản. ADMIN có thêm profile Staff để ghi nhận người thao tác, nhưng chỉ
+mang quyền ADMIN. POS tạo hồ sơ khách vãng lai mà không tạo tài khoản đăng nhập.
 `BCM_SEED_ENABLED=false` trong Compose tránh seeder Java tạo thêm tài khoản ngoài bộ này.
 
 ## Dữ liệu
@@ -51,11 +49,13 @@ mang quyền ADMIN; bốn nhân viên mang quyền STAFF. Guest nằm trong mư�
   điện giải, 20 quấn cán. Chúng xuất hiện trong bộ lọc “Hôm nay” khi mới khởi tạo.
   Duyệt phiếu mới cộng tồn kho; seed không cộng trước. Tổng cộng 15 phiếu nhập.
 - 100 booking COMPLETED với chi tiết sân, snapshot giá và phiếu thu tiền sân.
-- Thêm 3 booking Trả sân đang thao tác được ở ngày chạy seed: hai PAID, một PENDING.
-  Tổng DB mới: 103 booking; 151 hóa đơn (150 PAID lịch sử và 1 POS DRAFT);
-  252 phiếu thu demo. Phiếu POS giữ snapshot hai chai nước và đã trừ kho đúng một lần.
-- 150 hóa đơn PAID: 100 checkout đặt sân, 50 bán hàng độc lập; 200 dòng bán hàng/dịch vụ.
-- 250 phiếu thu CASH/MANUAL giả lập, có actor và nhãn `[DEMO]`. Hóa đơn tiền sân
+- Thêm 3 booking Trả sân ở ngày chạy seed: hai PAID, một PENDING.
+  Phiếu POS giữ snapshot hai chai nước và đã trừ kho một lần.
+- Tổng DB mới có 105 booking. Hai mẫu VNPay bổ sung gồm một booking EXPIRED
+  và một booking PENDING có giữ chỗ, đang chờ xác nhận.
+- Có 162 hóa đơn PAID gồm 100 checkout đặt sân, 50 đơn bán hàng độc lập
+  và 12 hóa đơn dịch vụ VNPay mô phỏng. Có thêm hai hóa đơn DRAFT và một hóa đơn CANCELLED.
+- Phiếu thu CASH/MANUAL giả lập có actor. Hóa đơn tiền sân
   tính cả phiếu thu theo booking và phần hàng/dịch vụ theo invoice, không thu tiền sân lần hai.
 - 3 chương trình mới `DEMO-OFF-1/2/3` ở trạng thái tắt: sản phẩm, tổng tiền sân, voucher.
   Các chương trình cũ giữ trạng thái cũ; ba chương trình mới không áp dụng vào lịch sử mẫu.
@@ -67,7 +67,7 @@ Tồn kho = lượng nhập đã nhận − lượng đã bán; dịch vụ khô
 
 ## Chạy lại và dữ liệu hiện có
 
-Volume tên `badminton_court_management_postgres_data` được Compose tạo tự động nếu
+Volume tên `courtpilot_postgres_data` được Compose tạo tự động nếu
 chưa có và tái sử dụng nếu đã tồn tại. Build lại image không xóa hoặc tạo lại DB.
 Không dùng `docker compose down -v` để cập nhật dữ liệu đang dùng.
 
