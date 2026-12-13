@@ -78,8 +78,8 @@ async function main() {
       page.locator('.pos-product-card').filter({ hasText: 'Nước suối 500ml' })
         .getByRole('button', { name: 'Thêm +', exact: true }).click(),
     ]);
-    assert.equal(quote.status(), 200, `POS quote: ${(await quote.json()).message}`);
-    assert.equal(preview.status(), 200, `Checkout preview: ${(await preview.json()).message}`);
+    assert.equal(quote.status(), 200, 'POS quote returned an unexpected HTTP status');
+    assert.equal(preview.status(), 200, 'Checkout preview returned an unexpected HTTP status');
     await page.locator('.pos-combined-bill').waitFor();
     await caption(page, 'The cashier adds a product to a paid court booking. The linked POS draft deducts goods once and carries the quoted price to the checkout bill.', 32);
     const [sale] = await Promise.all([
@@ -95,7 +95,7 @@ async function main() {
 
     await page.goto(monitoringOrigin + '/targets');
     await page.getByText('courtpilot', { exact: true }).first().waitFor();
-    await page.getByText('UP', { exact: true }).first().waitFor();
+    await page.getByText(/^up$/i).first().waitFor();
     await page.screenshot({ path: path.join(output, '04-monitoring-target.png') });
     await caption(page, 'Prometheus scrapes the private management port. CI verifies the database readiness drill, concurrency and receipt invariants. This run uses synthetic data.', 35);
 

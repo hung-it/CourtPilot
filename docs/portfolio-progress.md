@@ -5,9 +5,10 @@
 | Item | Status | Verification |
 | --- | --- | --- |
 | VNPay sandbox merchant and IPN | Blocked on merchant issuance | No merchant is available yet. Keep signed fixtures in CI and require a genuine provider IPN on a disposable database before release. |
-| Correlation, readiness and metrics | Candidate | Run the workload job against PostgreSQL, including the DB stop and recovery drill and a private Prometheus scrape. |
-| k6 benchmark and SQL assertions | Candidate | Collect three repetitions per workload, post-run invariants, exact SHA and host details. |
-| README, screenshots, video, CV and interview material | In progress | Publish synthetic evidence with the portfolio candidate. |
+| Correlation, readiness and metrics | Verified | GitHub-hosted Compose drill returned readiness 200, 503 during a PostgreSQL stop, and 200 after recovery. A private Prometheus scrape verified the HTTP, pool, booking, IPN and stock metrics. |
+| k6 benchmark and SQL assertions | Verified | [Benchmark report](reports/2026-12-13-benchmark.md) records 21 runs, zero unexpected results, zero deadlocks and the verified booking, receipt and stock invariants. |
+| README, license, CV and interview material | Complete | Repository README, MIT source license, changelog, [CV bullets and interview notes](portfolio.md) are prepared. |
+| Screenshots and video | In progress | The Compose capture uses real HTTP calls and a fresh synthetic volume. |
 | v1.0.0 | Pending | Require the sandbox gate, PR review, and green CI on the exact main SHA. |
 
 ## Weeks 1–4 verification

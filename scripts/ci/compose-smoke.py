@@ -128,7 +128,8 @@ def main():
             print(smoke.stdout, end="")
             print("Verified both proxies, demo schema, receipt count and whole inventory fingerprint")
         finally:
-            subprocess.run(compose + ["down", "--volumes", "--remove-orphans"], env=env, check=True)
+            subprocess.run(compose + ["--profile", "monitoring", "down", "--volumes", "--remove-orphans"],
+                           env=env, check=True)
 
 
 if __name__ == "__main__":
