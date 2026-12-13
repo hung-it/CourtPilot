@@ -54,8 +54,11 @@ def main():
     environment:
       BOOKING_AUTO_CHECKOUT_ENABLED: "false"
       BOOKING_EXPIRATION_ENABLED: "false"
+  vnpay-ingress:
+    ports: !override ["127.0.0.1::80"]
 """, encoding="utf-8")
-        compose = ["docker", "compose", "-p", project, "-f", "docker-compose.yml", "-f", str(override),
+        compose = ["docker", "compose", "-p", project, "-f", "docker-compose.yml",
+                   "-f", "docker/vnpay-sandbox.compose.yml", "-f", str(override),
                    "--env-file", ".env.example"]
 
         def run(*args, capture=False):
@@ -109,7 +112,7 @@ echo "$status"
 """, capture=True)
 
         try:
-            run("up", "-d", "--build", "--wait", "--wait-timeout", "120", "postgres", "backend")
+            run("up", "-d", "--build", "--wait", "--wait-timeout", "120", "postgres", "backend", "vnpay-ingress")
             address = run("port", "backend", "8080", capture=True)
             require(address.startswith("127.0.0.1:"), "Benchmark API must use a loopback host port")
             require(api("/health")["status"] == "UP" and readiness() == "200", "Initial readiness failed")
@@ -118,6 +121,21 @@ echo "$status"
                 raise RuntimeError("Prometheus is visible on the application port")
             except HTTPError as error:
                 require(error.code in (401, 403, 404), "Unexpected public metric endpoint status")
+            ingress = run("port", "vnpay-ingress", "80", capture=True)
+            require(ingress.startswith("127.0.0.1:"), "Sandbox ingress binds beyond loopback")
+            with urlopen("http://" + ingress + "/api/payments/vnpay/ipn", timeout=5) as response:
+                require(json.load(response).get("RspCode") == "97", "Unsigned callback must be rejected")
+            for route, method, status in (
+                ("/api/payments/vnpay/return", "GET", 400),
+                ("/api/payments/vnpay/ipn", "POST", 405),
+                ("/api/health", "GET", 404),
+                ("/actuator/prometheus", "GET", 404),
+            ):
+                try:
+                    urlopen(Request("http://" + ingress + route, method=method), timeout=5).close()
+                    raise RuntimeError(f"Unexpected success at sandbox ingress: {route}")
+                except HTTPError as error:
+                    require(error.code == status, f"Unexpected sandbox ingress status for {route}")
             run("stop", "postgres")
             require(api("/health")["status"] == "UP" and readiness() == "503", "DB failure probe mismatch")
             run("up", "-d", "--wait", "postgres")
@@ -262,6 +280,7 @@ cat <&3
                 jvm=run("exec", "-T", "backend", "sh", "-c", "java -version 2>&1", capture=True).splitlines()[0],
                 platform=platform.platform(), engine_cpu_memory=host, k6=K6, reporting_rows_1x=reports_before,
                 reporting_rows_10x=reports_before * 10, readiness="200 -> 503 -> 200", deadlocks=0,
+                sandbox_ingress="IPN signature, return, method and route checks passed with synthetic settings",
                 sql_plan=plans, results=rows,
             )
             (TARGET / "benchmark-summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")

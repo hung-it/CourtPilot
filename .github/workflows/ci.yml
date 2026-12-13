@@ -127,6 +127,7 @@ jobs:
           NODE_PATH: ${{ github.workspace }}/.tools/portfolio-browser/node_modules
           BCM_CAPTURE_PORTFOLIO: '1'
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
         with:
           name: portfolio-demo-${{ github.sha }}
           path: backend/target/portfolio/

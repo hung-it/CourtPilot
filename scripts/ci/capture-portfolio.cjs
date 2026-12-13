@@ -93,9 +93,17 @@ async function main() {
     await page.screenshot({ path: path.join(output, '03-pos-checkout-bill.png') });
     await caption(page, 'Checkout opens the combined bill automatically. Previously received court fees are credited. The cashier sees the outstanding amount and confirms it separately.', 39);
 
+    let target;
+    for (let i = 0; i < 10; i += 1) {
+      const response = await context.request.get(monitoringOrigin + '/api/v1/targets');
+      assert.equal(response.status(), 200);
+      target = (await response.json()).data.activeTargets.find(row => row.labels.job === 'courtpilot');
+      if (target?.health === 'up') break;
+      await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+    assert.equal(target?.health, 'up', `Prometheus target: ${target?.lastError || 'scrape not ready'}`);
     await page.goto(monitoringOrigin + '/targets');
     await page.getByText('courtpilot', { exact: true }).first().waitFor();
-    await page.getByText(/^up$/i).first().waitFor();
     await page.screenshot({ path: path.join(output, '04-monitoring-target.png') });
     await caption(page, 'Prometheus scrapes the private management port. CI verifies the database readiness drill, concurrency and receipt invariants. This run uses synthetic data.', 35);
 
