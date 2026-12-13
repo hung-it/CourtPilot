@@ -30,6 +30,21 @@ customer catalog, a live HTTP slot race, the POS-to-checkout bill and the
 Prometheus target. It runs against a fresh database with synthetic data.
 The recording uses two simultaneous booking requests and checks for
 exactly one `201` and one `409` before showing the result.
+[Verified video and four screenshots](https://github.com/hung-it/CourtPilot/actions/runs/49106550938)
+
+Run **CourtPilot CI** manually with **Record the captioned portfolio video and
+screenshots** to refresh the artifact. To record from a local checkout with
+Docker and Node on Windows:
+
+```powershell
+npm install --prefix .tools/portfolio-browser --no-save --package-lock=false --ignore-scripts playwright@1.58.2
+node .tools/portfolio-browser/node_modules/playwright/cli.js install chromium
+$env:NODE_PATH = (Resolve-Path .tools/portfolio-browser/node_modules).Path
+$env:BCM_CAPTURE_PORTFOLIO = '1'
+python scripts/ci/compose-smoke.py
+```
+
+The video and screenshots are written to `backend/target/portfolio`.
 
 ## Interview prompts
 

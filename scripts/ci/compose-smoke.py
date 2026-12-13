@@ -12,8 +12,9 @@ from urllib.request import Request, urlopen
 
 
 def call_api(port, path, body=None):
-    request = Request(f"http://127.0.0.1:{port}/api/{path}", data=body,
-                      headers={"Content-Type": "application/json"})
+    origin = f"http://127.0.0.1:{port}"
+    request = Request(f"{origin}/api/{path}", data=body,
+                      headers={"Content-Type": "application/json", "Origin": origin})
     with urlopen(request, timeout=3) as response:
         payload = json.load(response)
         if not payload.get("success"):

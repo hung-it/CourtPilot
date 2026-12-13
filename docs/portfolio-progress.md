@@ -4,12 +4,16 @@
 
 | Item | Status | Verification |
 | --- | --- | --- |
-| VNPay sandbox merchant and IPN | Blocked on merchant issuance | No merchant is available yet. Keep signed fixtures in CI and require a genuine provider IPN on a disposable database before release. |
+| VNPay sandbox merchant and IPN | Blocked on prerequisites | The HTTPS hostname and sandbox merchant are pending. The ingress admits the IPN and browser return routes and rejects unsigned or disallowed requests in CI. A genuine provider IPN is required before release. |
 | Correlation, readiness and metrics | Verified | GitHub-hosted Compose drill returned readiness 200, 503 during a PostgreSQL stop, and 200 after recovery. A private Prometheus scrape verified the HTTP, pool, booking, IPN and stock metrics. |
 | k6 benchmark and SQL assertions | Verified | [Benchmark report](reports/2026-12-13-benchmark.md) records 21 runs, zero unexpected results, zero deadlocks and the verified booking, receipt and stock invariants. |
 | README, license, CV and interview material | Complete | Repository README, MIT source license, changelog, [CV bullets and interview notes](portfolio.md) are prepared. |
-| Screenshots and video | In progress | The Compose capture uses real HTTP calls and a fresh synthetic volume. |
+| Screenshots and video | Verified | Four synthetic screenshots and a playable 192-second, 1366 × 768 WebM are in the [portfolio CI artifact](https://github.com/hung-it/CourtPilot/actions/runs/49106550938). |
 | v1.0.0 | Pending | Require the sandbox gate, PR review, and green CI on the exact main SHA. |
+
+All seven jobs and CourtPilot Gate passed on PR head `cfdeb51`. That run
+includes the video, disposable database reporting drill and sandbox ingress
+checks. [GitHub verification](https://github.com/hung-it/CourtPilot/actions/runs/49106550938)
 
 ## Weeks 1–4 verification
 

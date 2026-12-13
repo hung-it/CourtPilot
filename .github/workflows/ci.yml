@@ -5,6 +5,12 @@ on:
     branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      record_demo:
+        description: Record the captioned portfolio video and screenshots
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -119,15 +125,16 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22'
-      - run: |
+      - if: inputs.record_demo
+        run: |
           npm install --prefix .tools/portfolio-browser --no-save --package-lock=false --ignore-scripts playwright@1.58.2
           node .tools/portfolio-browser/node_modules/playwright/cli.js install --with-deps chromium
       - run: python3 scripts/ci/compose-smoke.py
         env:
           NODE_PATH: ${{ github.workspace }}/.tools/portfolio-browser/node_modules
-          BCM_CAPTURE_PORTFOLIO: '1'
+          BCM_CAPTURE_PORTFOLIO: "${{ inputs.record_demo && '1' || '0' }}"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        if: always()
+        if: always() && inputs.record_demo
         with:
           name: portfolio-demo-${{ github.sha }}
           path: backend/target/portfolio/
