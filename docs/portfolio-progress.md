@@ -15,6 +15,10 @@ All seven jobs and CourtPilot Gate passed on PR head `cfdeb51`. That run
 includes the video, disposable database reporting drill and sandbox ingress
 checks. [GitHub verification](https://github.com/hung-it/CourtPilot/actions/runs/49106550938)
 
+The follow-up isolates the database of each H2 test context so one context's
+schema cleanup cannot affect another suite. The PostgreSQL verification and
+release gate still run on every candidate.
+
 ## Weeks 1–4 verification
 
 Scope: POS checkout handoff and roadmap weeks 3–4. Baseline: `6355e63`.
