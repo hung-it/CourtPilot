@@ -1,0 +1,24 @@
+# Use with docker-compose.yml and a distinct project name/volume.
+services:
+  postgres:
+    ports: !override []
+  backend:
+    ports: !override []
+    environment:
+      BOOKING_VNPAY_TMN_CODE: ${BOOKING_VNPAY_TMN_CODE:?set the sandbox merchant code}
+      BOOKING_VNPAY_HASH_SECRET: ${BOOKING_VNPAY_HASH_SECRET:?set the sandbox signing secret}
+      BOOKING_VNPAY_RETURN_URL: ${BOOKING_VNPAY_RETURN_URL:?set the HTTPS browser return URL}
+      BOOKING_PAYMENT_FRONTEND_RESULT_URL: http://localhost:58174/payment-result
+  web-admin:
+    ports: !override ["127.0.0.1:58173:80"]
+  web-user:
+    ports: !override ["127.0.0.1:58174:80"]
+  vnpay-ingress:
+    image: nginx:1.28-alpine
+    volumes:
+      - ./docker/vnpay-sandbox.nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:58175:80"
+    depends_on:
+      backend:
+        condition: service_healthy
