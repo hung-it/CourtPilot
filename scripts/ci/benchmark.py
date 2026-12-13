@@ -134,7 +134,6 @@ echo "$status"
             customer_token = login("customer1@bcm.test")
             admin_token = login("admin@bcm.test")
             customer = sql("SELECT c.id FROM customers c JOIN users u ON c.user_id=u.id WHERE u.email='customer1@bcm.test'")
-            buyer2 = sql("SELECT c.id FROM customers c JOIN users u ON c.user_id=u.id WHERE u.email='customer2@bcm.test'")
             courts = sql("""SELECT c.id FROM courts c JOIN branches b ON b.id=c.branch_id
                 WHERE b.active AND c.deleted_at IS NULL AND c.status='AVAILABLE' AND c.base_price>0
                 AND c.branch_id=(SELECT branch_id FROM courts WHERE deleted_at IS NULL AND status='AVAILABLE'
@@ -216,9 +215,9 @@ echo "$status"
                 sql(f"""INSERT INTO products(id,category_id,name,type,unit,price,stock_quantity)
                      SELECT '{product}',category_id,'Synthetic stock {trial}','GOODS','chai',10000,1
                      FROM products WHERE type='GOODS' AND category_id IS NOT NULL LIMIT 1""")
-                payloads = [dict(customerId=buyer, paymentMethod="CASH", paymentConfirmed=True,
+                payloads = [dict(customerPhone=f"0794700{trial:02d}{buyer}", paymentMethod="CASH", paymentConfirmed=True,
                                  idempotencyKey=str(uuid.uuid4()), expectedTotal=10000,
-                                 items=[dict(productId=str(product), quantity=1)]) for buyer in (customer, buyer2)]
+                                 items=[dict(productId=str(product), quantity=1)]) for buyer in (1, 2)]
                 workload("last_stock", 2, [post("/pos/sales", payload) for payload in payloads], kind="stock",
                          expected=(1, 1, 0), token=admin_token, trial=trial)
                 key1, key2 = (payload["idempotencyKey"] for payload in payloads)

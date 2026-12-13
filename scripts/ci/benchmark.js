@@ -41,6 +41,7 @@ export default function () {
   } else if (response.status === request.expected && response.json('success') === true) {
     outcome = 'accepted';
   }
+  if (outcome === 'unexpected') console.warn(`${fixture.kind}: unexpected HTTP ${response.status}`);
   for (const name of Object.keys(counts)) counts[name].add(name === outcome || name === 'completed' ? 1 : 0);
 }
 

@@ -72,8 +72,14 @@ async function main() {
     await page.goto(adminOrigin + '/?tab=pos');
     await page.getByRole('radio', { name: 'Khách thuê sân' }).check();
     await page.getByLabel('Mã đơn đặt sân (UUID)', { exact: true }).fill(fixture.checkoutBookingId);
-    await page.locator('.pos-product-card').filter({ hasText: 'Nước suối 500ml' })
-      .getByRole('button', { name: 'Thêm +', exact: true }).click();
+    const [quote, preview] = await Promise.all([
+      page.waitForResponse(response => response.url().endsWith('/api/pos/quote')),
+      page.waitForResponse(response => response.url().endsWith(`/api/checkout/${fixture.checkoutBookingId}`)),
+      page.locator('.pos-product-card').filter({ hasText: 'Nước suối 500ml' })
+        .getByRole('button', { name: 'Thêm +', exact: true }).click(),
+    ]);
+    assert.equal(quote.status(), 200, `POS quote: ${(await quote.json()).message}`);
+    assert.equal(preview.status(), 200, `Checkout preview: ${(await preview.json()).message}`);
     await page.locator('.pos-combined-bill').waitFor();
     await caption(page, 'The cashier adds a product to a paid court booking. The linked POS draft deducts goods once and carries the quoted price to the checkout bill.', 32);
     const [sale] = await Promise.all([

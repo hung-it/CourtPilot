@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import re
 from xml.etree import ElementTree
 
 
@@ -20,6 +21,11 @@ def check(reports, required):
                 failures.append(f"{name}: duplicate report or invalid test count")
             if any(counts[key] for key in ("failures", "errors", "skipped")) or unsuccessful:
                 failures.append(f"{name}: unsuccessful, skipped, or retried tests: {', '.join(unsuccessful)}")
+                error = next((node for case in cases for node in case if node.tag in {"error", "failure"}), None)
+                if error is not None:
+                    causes = re.findall(r"(?m)^Caused by: ([\w.$]+)", error.text or "")
+                    error_type = causes[-1] if causes else error.get("type", "unknown")
+                    failures.append(f"{name}: exception type: {error_type}")
             suites[name] = counts
         except (ElementTree.ParseError, KeyError, ValueError, OSError) as error:
             failures.append(f"{path.name}: invalid report ({type(error).__name__})")
