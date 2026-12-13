@@ -13,7 +13,7 @@ if (-not (& docker ps -a --filter "name=^/$container$" --format '{{.Names}}')) {
 } else { DockerChecked start $container | Out-Null }
 $ready=$false
 for ($i=0; $i -lt 30; $i++) {
-    & docker exec $container pg_isready -U bcm_root -d postgres *> $null
+    & docker exec $container pg_isready -h 127.0.0.1 -U bcm_root -d postgres *> $null
     if ($LASTEXITCODE -eq 0) { $ready=$true; break }
     Start-Sleep -Seconds 1
 }

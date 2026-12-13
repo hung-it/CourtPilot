@@ -56,6 +56,8 @@ def main():
     ports: !override ["127.0.0.1:58098:80"]
   web-user:
     ports: !override ["127.0.0.1:58097:80"]
+  prometheus:
+    ports: !override ["127.0.0.1:58096:9090"]
 """, encoding="utf-8")
         compose = [
             "docker", "compose", "--project-name", project, "--file", "docker-compose.yml",
@@ -86,10 +88,6 @@ def main():
                 if not login["accessToken"] or role not in login["user"]["roles"]:
                     raise RuntimeError(f"Wrong identity through {role} proxy")
             psql(input=Path("db/checks/verify-demo-seed.sql").read_bytes())
-            receipts = "SELECT count(*) FROM payment_transactions WHERE status='SUCCESS'"
-            stock = "SELECT md5(string_agg(id::text || ':' || stock_quantity::text, ',' ORDER BY id)) FROM products"
-            before = int(scalar(receipts))
-            inventory = scalar(stock)
             env["BCM_CHECKOUT_BOOKING_IDS"] = scalar("""
               SELECT json_agg(b.id ORDER BY b.id)
               FROM bookings b
@@ -102,6 +100,25 @@ def main():
             """)
             if len(json.loads(env["BCM_CHECKOUT_BOOKING_IDS"]) or []) != 3:
                 raise RuntimeError("Expected three seeded checkout bookings")
+            if env.get("BCM_CAPTURE_PORTFOLIO") == "1":
+                env["BCM_PORTFOLIO_FIXTURE"] = scalar("""
+                  SELECT json_build_object('checkoutBookingId',
+                    (SELECT booking_id FROM invoices WHERE id=uuid_generate_v5(
+                       'bcd00000-0000-4000-8000-000000000001', 'live-pos-' ||
+                       (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)),
+                    'booking',json_build_object('customerId',c.id,'details',json_build_array(json_build_object(
+                       'courtId',(SELECT id FROM courts WHERE status='AVAILABLE' AND deleted_at IS NULL
+                         AND base_price>0 ORDER BY court_code LIMIT 1),
+                       'timeSlotId',(SELECT id FROM time_slots WHERE deleted_at IS NULL ORDER BY start_time LIMIT 1),
+                       'bookingDate',current_date + 7))))
+                  FROM customers c JOIN users u ON u.id=c.user_id WHERE u.email='customer1@bcm.test'
+                """)
+                run(["up", "-d", "--wait", "prometheus"])
+                subprocess.run(["node", "scripts/ci/capture-portfolio.cjs"], env=env, check=True)
+            receipts = "SELECT count(*) FROM payment_transactions WHERE status='SUCCESS'"
+            stock = "SELECT md5(string_agg(id::text || ':' || stock_quantity::text, ',' ORDER BY id)) FROM products"
+            before = int(scalar(receipts))
+            inventory = scalar(stock)
             smoke = subprocess.run(["node", "scripts/verify-checkout-demo.mjs"], env=env,
                                    check=True, text=True, stdout=subprocess.PIPE)
             summary = json.loads(smoke.stdout.splitlines()[-1])

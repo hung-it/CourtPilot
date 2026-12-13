@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import secrets
 import subprocess
 from tempfile import TemporaryDirectory
@@ -53,7 +54,6 @@ def main():
     environment:
       BOOKING_AUTO_CHECKOUT_ENABLED: "false"
       BOOKING_EXPIRATION_ENABLED: "false"
-      SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT: "3000"
 """, encoding="utf-8")
         compose = ["docker", "compose", "-p", project, "-f", "docker-compose.yml", "-f", str(override),
                    "--env-file", ".env.example"]
@@ -266,6 +266,12 @@ cat <&3
                 sql_plan=plans, results=rows,
             )
             (TARGET / "benchmark-summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+        except Exception:
+            log = run("logs", "--no-color", "--no-log-prefix", "--tail", "20", "backend", capture=True)
+            for value in (env["DB_PASSWORD"], env["JWT_SECRET"], signing_key):
+                log = log.replace(value, "[redacted]")
+            print(re.sub(r"eyJ[A-Za-z0-9_.-]+", "[redacted]", log), flush=True)
+            raise
         finally:
             subprocess.run(compose + ["down", "--volumes", "--remove-orphans"], env=env, check=True)
 
