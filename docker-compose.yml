@@ -91,6 +91,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      COURTPILOT_MANAGEMENT_ADDRESS: 0.0.0.0
       BOOKING_PAYMENT_ENABLED_METHODS: VNPAY
       BCM_SEED_ENABLED: "false"
       BOOKING_HOLD_DURATION: ${BOOKING_HOLD_DURATION:-PT10M}
@@ -102,6 +103,31 @@ services:
 
     ports:
       - "127.0.0.1:8080:8080"
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/9090
+          printf 'GET /actuator/health/readiness HTTP/1.0\r\n\r\n' >&3
+          read -r protocol status reason <&3
+          test "$$status" = 200
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 15s
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    profiles: [monitoring]
+    volumes:
+      - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9091:9090"
+    depends_on:
+      backend:
+        condition: service_healthy
 
 
   web-admin:

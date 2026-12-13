@@ -144,10 +144,23 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - run: python3 scripts/ci/db-lifecycle.py
 
+  benchmark:
+    name: Workload and readiness
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: python3 scripts/ci/benchmark.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: benchmark-${{ github.sha }}
+          path: backend/target/benchmark-summary.json
+          if-no-files-found: error
+
   gate:
     name: CourtPilot Gate
     if: always()
-    needs: [backend, acceptance, frontend, compose, security, database]
+    needs: [backend, acceptance, frontend, compose, security, database, benchmark]
     runs-on: ubuntu-24.04
     steps:
       - name: Require every job to pass
@@ -155,7 +168,7 @@ jobs:
           JOB_RESULTS: "${{ join(needs.*.result, ' ') }}"
         run: |
           read -ra results <<< "$JOB_RESULTS"
-          test "${#results[@]}" -eq 6
+          test "${#results[@]}" -eq 7
           for result in "${results[@]}"; do
             test "$result" = success || exit 1
           done

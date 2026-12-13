@@ -36,7 +36,11 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PosService {
 
-    private static final String INSUFFICIENT_STOCK_MESSAGE = "Kho không đủ số lượng";
+    public static final class InsufficientStockException extends BadRequestException {
+        private InsufficientStockException() {
+            super("Kho không đủ số lượng");
+        }
+    }
 
     private final ProductRepository productRepository;
     private final InvoiceRepository invoiceRepository;
@@ -190,7 +194,7 @@ public class PosService {
                 // Only GOODS products have physical inventory; SERVICE products are non-stocked
                 if (product.getType() == ProductType.GOODS) {
                     if (product.getStockQuantity() < quantity) {
-                        throw new BadRequestException(INSUFFICIENT_STOCK_MESSAGE);
+                        throw new InsufficientStockException();
                     }
                     product.setStockQuantity(product.getStockQuantity() - quantity);
                     productRepository.saveAndFlush(product);
@@ -211,7 +215,7 @@ public class PosService {
                         .build());
             }
         } catch (ObjectOptimisticLockingFailureException | OptimisticLockException exception) {
-            throw new BadRequestException(INSUFFICIENT_STOCK_MESSAGE);
+            throw new InsufficientStockException();
         }
 
         BigDecimal courtFee = request.getCourtFee() == null
@@ -292,7 +296,7 @@ public class PosService {
             productPrices.requireApproved(product);
             int quantity = entry.getValue();
             if (product.getType() == ProductType.GOODS && product.getStockQuantity() < quantity)
-                throw new BadRequestException(INSUFFICIENT_STOCK_MESSAGE);
+                throw new InsufficientStockException();
             BigDecimal amount = product.getPrice().multiply(BigDecimal.valueOf(quantity));
             var discount = productPromotions.best(product, quantity, candidates);
             gross = gross.add(amount);

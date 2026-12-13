@@ -1,5 +1,17 @@
 # CourtPilot portfolio progress
 
+## Weeks 5–6 and v1.0.0
+
+| Item | Status | Verification |
+| --- | --- | --- |
+| VNPay sandbox merchant and IPN | Blocked on merchant issuance | No merchant is available yet. Keep signed fixtures in CI and require a genuine provider IPN on a disposable database before release. |
+| Correlation, readiness and metrics | Candidate | Run the workload job against PostgreSQL, including the DB stop and recovery drill and a private Prometheus scrape. |
+| k6 benchmark and SQL assertions | Candidate | Collect three repetitions per workload, post-run invariants, exact SHA and host details. |
+| README, screenshots, video, CV and interview material | In progress | Publish synthetic evidence with the portfolio candidate. |
+| v1.0.0 | Pending | Require the sandbox gate, PR review, and green CI on the exact main SHA. |
+
+## Weeks 1–4 verification
+
 Scope: POS checkout handoff and roadmap weeks 3–4. Baseline: `6355e63`.
 VNPay acceptance uses signed fixtures on PostgreSQL. GitHub target: a PR ready for review with required checks on `main`.
 

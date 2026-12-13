@@ -83,6 +83,29 @@ server:
     include-stacktrace: never
     include-exception: false
 
+management:
+  server:
+    port: 9090
+    address: ${COURTPILOT_MANAGEMENT_ADDRESS:127.0.0.1}
+  endpoints:
+    web:
+      discovery:
+        enabled: false
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
 # ====================
 # JWT Configuration
 # ====================
@@ -97,8 +120,9 @@ jwt:
 logging:
   level:
     root: INFO
-  pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+  structured:
+    format:
+      console: logstash
 
 # ====================
 # Springdoc OpenAPI (Swagger)
